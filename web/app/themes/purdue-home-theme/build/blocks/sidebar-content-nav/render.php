@@ -211,8 +211,43 @@ if ( ! function_exists( 'scn_render_menu' ) ) {
 		return $output;
 	}
 }
+
+/**
+ * Section label shown above the nav on mobile.
+ *
+ * Derived from the block's own menu rather than the page's ancestors, so the
+ * label always names what the nav actually lists. Some pages sit under one
+ * section but display another section's menu; keying off ancestors would
+ * mislabel those. Menus are named "<Section> Menu" by convention, so the
+ * suffix is dropped. Returns '' when nothing usable can be derived, in which
+ * case no label is rendered.
+ */
+if ( ! function_exists( 'scn_section_label' ) ) {
+	function scn_section_label( $menu_ids ) {
+		foreach ( (array) $menu_ids as $menu_id ) {
+			$menu = wp_get_nav_menu_object( (int) $menu_id );
+			if ( ! $menu ) {
+				continue;
+			}
+			// Menu names are stored with entities encoded ("Compliance &amp; Security
+			// Menu"); decode here and re-escape at output.
+			$name = html_entity_decode( $menu->name, ENT_QUOTES, get_bloginfo( 'charset' ) );
+			$name = trim( preg_replace( '/\s+Menu$/i', '', $name ) );
+			if ( '' !== $name ) {
+				return $name;
+			}
+		}
+		return '';
+	}
+}
+
+$section_label = scn_section_label( $menu_ids );
 ?>
 <nav<?php echo $wrapper_id; ?> class="<?php echo $wrapper_class; ?>" aria-label="Section navigation">
+	<?php if ( '' !== $section_label ) : ?>
+		<p class="scn-section-title"><?php echo esc_html( $section_label ); ?></p>
+	<?php endif; ?>
+
 	<div class="scn-filter" role="search">
 		<label class="screen-reader-text" for="<?php echo esc_attr( $filter_input_id ); ?>">Filter navigation</label>
 		<input

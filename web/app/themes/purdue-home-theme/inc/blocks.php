@@ -63,7 +63,10 @@ if (str_contains($current_site_url,"purdue-theme-test.lndo.site") || str_contain
 	$purdueBlocks[] = 'canopy-hero';
 }
 
-if (str_contains($current_site_url,"research.purdue.edu")) {
+// sandbox.local covers the local docker sandbox hosts (dev.sandbox.local etc.)
+// so these blocks register there too; without it they silently render nothing
+// on dev because they are dynamic blocks with a render.php.
+if (str_contains($current_site_url,"research.purdue.edu") || str_contains($current_site_url,"sandbox.local")) {
 	$purdueBlocks[] = 'category-link-panel';
 	$purdueBlocks[] = 'sidebar-content-nav';
 }

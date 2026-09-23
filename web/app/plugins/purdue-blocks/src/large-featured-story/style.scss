@@ -37,16 +37,7 @@
         }
 
         .story-title {
-          font-family: $united-sans;
-          font-weight: 700;
-          font-size: 2.5rem;
           color: white !important;
-          margin-bottom: 2rem;
-          line-height:1.2;
-
-          @include touch {
-            font-size: 2.1875rem;
-          }
         }
 
         p {
@@ -58,6 +49,10 @@
 
           @include mobile {
             margin-bottom: 1.5rem;
+            font-size: 1rem;
+          }
+          &+.purdue-blocks__button{
+            margin-top:1rem;
           }
         }
         a{
@@ -69,79 +64,122 @@
           }
         }
         .read-more-button{
-          margin-top:1.875rem;
-          color:$white;
-          font-family:$united-sans;
-          font-size:1.125rem;
-          font-weight: 700; 
-          display:inline-flex;
-          align-items: center;
+          padding:0.75rem 1.5rem;
+          color:$black;
+          font-family:$acumin-pro;
+          font-size:1rem;
+          font-weight: 400;
+          line-height:1.5;
+          background: $boiler-gold !important;
+          border: 2px solid $boiler-gold;
+          margin-top:1rem;
+          margin-right:2rem;
+          display:inline-block;
           text-decoration:none;
-          margin-right:1.5rem;
           &:hover{
-            color:$white;
-            .read-more-button-icon{
-              box-shadow: inset 200px 0 0 0 $boiler-gold;
-              color:$black;
-            }
+            background: $white !important;
+            color:$aged-gold;
+            border: 2px solid $white;
           }
           @include touch{
             margin-top:0;
           }
           &-icon{
-            display:inline-block;
-            margin-left:10px;
-            border:solid 1px $boiler-gold;
-            border-radius: 50%;
-            width:3rem;
-            height:3rem;
-            position:relative;
-            box-shadow: inset 0 0 0 0 $boiler-gold;
-            transition: ease-out 0.4s;
-            &:after{
-              font-family: "Font Awesome 5 Free"; 
-              content: "\f105";
-              top:50%;
-              left: 50%;
-              transform: translateY(-50%) translateX(-50%);
-              font-size: 1.8rem;
-              position: absolute;
+            display:none;
+          }
+        }
+      }
+    }
+  }
+  &.animate{
+    .hero {
+      .hero-body {
+        .background-image{
+          transform:scale(1);
+        }
+        .container{
+          transform:translateY(0);
+          opacity:1;
+          @include touch{
+            transform:none;
+          }
+        }
+      }
+    }
+  }
+  &.pu-large-image--box{
+    .hero{
+      .hero-body{
+        padding-top:6rem;
+        padding-bottom: 6rem;
+        min-height:850px;
+        display:flex;
+        align-items:center;
+        @include mobile{
+          padding-top:0;
+          padding-bottom: 0;
+          min-height:0;
+        }
+        .background-image:before{
+          background: transparent linear-gradient(90deg, #0000009D 0%, #54545445 100%) 0% 0% no-repeat padding-box;
+          @include mobile{
+            background:none;
+          }
+        }
+        .container{
+          @include mobile{
+            padding:0;
+          }
+        }
+        .content{
+          padding:2.25rem;
+          background:$white;
+          opacity:0.9;
+          color:$black;
+          max-width:50%;
+          display: inline-flex;
+          @include mobile{
+            width:100%;
+            max-width:100%;
+            padding:1.25rem;
+          }
+          .story-title{
+            color:$black !important;
+          }
+          p{
+            color:$black;
+            &:last-child{
+              margin-bottom:0;
+            }
+          }
+          .read-more-button{
+            border:2px solid $black;
+            margin-top: 0.5rem;
+            &:hover{
+              background:$black !important;
+              color:$boiler-gold;
             }
           }
         }
       }
     }
   }
-&.animate{
-  .hero {
-    .hero-body {
-      .background-image{
-        transform:scale(1);
-      }
-      .container{
-        transform:translateY(0);
-        opacity:1;
-        @include touch{
-          transform:none;
-        }
-      }
-    }
-  }
-}
 }
 .pu-lightbox-button{
-  border:none;
-  color:$boiler-gold;
-  font-family:$united-sans;
-  font-size:1.125rem;
-  font-weight: 700; 
-  text-decoration: underline;
+  border: 2px solid $white;
+  font-family:$acumin-pro;
+  font-size:1rem;
+  font-weight: 400;
+  text-decoration: none;
   display: inline-block;
-  background:none;
+  background:$black;
   cursor: pointer;
-  padding: 0;
+  padding:0.75rem 1.5rem;
+  color:$white;
+  line-height:1.5;
   &:hover{
-    text-decoration: none;
+    background:$white;
+    color:$aged-gold;
   }
 }
 .pu-lightbox{
@@ -204,6 +242,12 @@
     font-size:2.5rem;
     cursor: pointer;
     z-index:100001;
+    background-color: transparent;
+    outline:none;
+    border:none;
+    &:focus {
+      outline: revert;
+    }
     @include touch{
       right:1.5rem;
     }

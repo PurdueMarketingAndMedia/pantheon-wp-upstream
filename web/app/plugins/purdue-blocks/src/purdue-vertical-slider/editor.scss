@@ -1,0 +1,33 @@
+/**
+ * #.# Editor Styles
+ *
+ * CSS for just Backend enqueued after style.scss
+ * which makes it higher in priority.
+ */
+ .sortable-posts {
+	width: 100%;
+
+	.components-panel__body {
+		background: #eee;
+		margin-bottom: 10px;
+	}
+
+	.buttons {
+		display: flex;
+	}
+}
+.components-panel__row{
+	min-height:0 !important;
+}
+.purdue-block-slider-editor{
+	.vertical-slides-container,.vertical-slide{
+		height:500px;
+		.image-column{
+			flex: none;
+			width: 58.33333337%;
+		}
+	}
+	.purdue-slider-vertical .slider-bullets{
+		left:-3rem;
+	}
+}

@@ -69,7 +69,9 @@
         }
 
         .purdue-home-button-list {
+            padding-bottom: 0;
             padding-left: 0;
+            margin-top: auto;
             display: inline-flex;
             align-items: stretch;
             justify-content: start;
@@ -77,6 +79,14 @@
 
             li {
                 padding-bottom: 0;
+                padding-right: 0;
+            }
+            
+        }
+
+        ul.purdue-home-button-list {
+            li {
+                width: 100%;
             }
         }
     }

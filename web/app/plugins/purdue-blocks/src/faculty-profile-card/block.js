@@ -1,6 +1,8 @@
 /* eslint-disable react/jsx-key */
 /* eslint-disable no-nested-ternary */
 
+import dep from './dep';
+
 const { __ } = wp.i18n; // Import __() from wp.i18n
 const { registerBlockType } = wp.blocks; // Import registerBlockType() from wp.blocks
 
@@ -13,7 +15,7 @@ const {
   TextControl,
   Button,
 } = wp.components;
-const { InnerBlocks, InspectorControls, MediaUploadCheck, MediaUpload } = wp.blockEditor;
+const { InnerBlocks, InspectorControls, MediaUploadCheck, MediaUpload, useBlockProps } = wp.blockEditor;
 const { select } = wp.data;
 
 // Array of social media share options.
@@ -82,6 +84,7 @@ registerBlockType( 'purdue-blocks/faculty-profile-card', {
     phone: { type: 'string', default: '' },
     email: { type: 'string', default: '' },
     personalLink: { type: 'string', default: '' },
+    personalLinkText: { type: 'string', default: '' },
     extraLink: { type: 'string', default: '' },
     name: { type: 'string', default: '' },
     title: { type: 'string', default: '' },
@@ -102,6 +105,7 @@ registerBlockType( 'purdue-blocks/faculty-profile-card', {
 
   supports: {
     className: false,
+    anchor: true,
   },
 
   // Block description in side panel
@@ -170,8 +174,8 @@ registerBlockType( 'purdue-blocks/faculty-profile-card', {
               label="Place title on the right?"
               checked={ props.attributes.titlePosition }
               onChange={ () =>
-                props.setAttributes( { titlePosition: ! props.attributes.titlePosition } ) 
-             
+                props.setAttributes( { titlePosition: ! props.attributes.titlePosition } )
+
               }
             />
           </PanelRow>
@@ -181,8 +185,8 @@ registerBlockType( 'purdue-blocks/faculty-profile-card', {
               label="Place Faculty Bio on the right?"
               checked={ props.attributes.bioPosition }
               onChange={ () =>
-                props.setAttributes( { bioPosition: ! props.attributes.bioPosition } ) 
-             
+                props.setAttributes( { bioPosition: ! props.attributes.bioPosition } )
+
               }
             />
           </PanelRow>:""}
@@ -371,7 +375,7 @@ registerBlockType( 'purdue-blocks/faculty-profile-card', {
                 ></input>
               </div>
             </div>
-            <span>Add Optional Personal Website</span>
+            <span>Add Optional Personal Website or page</span>
             <div className="field">
               <div className="control">
                 <input
@@ -382,11 +386,29 @@ registerBlockType( 'purdue-blocks/faculty-profile-card', {
                   }
                   className="input"
                   type="text"
-                  placeholder="Personal Site..."
+                  placeholder="Link URL..."
                   onChange={ ( e ) => {
-                    props.setAttributes( { personalLink: e.target.value } );
+                    props.setAttributes( { personalLink: e.target.value.trim() } );
                   } }
                 ></input>
+              </div>
+            </div>
+            <div className="field">
+              <div className="control">
+                <input
+                  value={
+                    props.attributes.personalLinkText !== '' ?
+                      props.attributes.personalLinkText :
+                      ''
+                  }
+                  className="input"
+                  type="text"
+                  placeholder="Link Text..."
+                  onChange={ ( e ) => {
+                    props.setAttributes( { personalLinkText: e.target.value } );
+                  } }
+                ></input>
+                <span style={{fontStyle:"italic"}}>Link text is optional. When left empty it'll use the link URL.</span>
               </div>
             </div>
             <span>Add Optional Google Scholar Link</span>
@@ -402,7 +424,7 @@ registerBlockType( 'purdue-blocks/faculty-profile-card', {
                   type="text"
                   placeholder="Google Scholar Link..."
                   onChange={ ( e ) => {
-                    props.setAttributes( { extraLink: e.target.value } );
+                    props.setAttributes( { extraLink: e.target.value.trim() } );
                   } }
                 ></input>
               </div>
@@ -545,8 +567,8 @@ registerBlockType( 'purdue-blocks/faculty-profile-card', {
                         props.setAttributes( { bio: e.target.value } );
                       } }
                     ></textarea>
-                  </div> 
-                </div>                       
+                  </div>
+                </div>
           ) : ''}
 
         </div>
@@ -566,8 +588,9 @@ registerBlockType( 'purdue-blocks/faculty-profile-card', {
    * @returns {Mixed} JSX Frontend HTML.
    */
   save: ( props ) => {
+    const blockProps = useBlockProps.save();
     const returned = props.attributes.name == '' ? (
-      <div className={`faculty-profile-card faculty-profile-card--${props.attributes.styleToggle} box${props.attributes.height==="auto"?"":" faculty-profile-card--full-height"}`}>
+      <div {...blockProps} className={`faculty-profile-card faculty-profile-card--${props.attributes.styleToggle} box${props.attributes.height==="auto"?"":" faculty-profile-card--full-height"}`}>
         <div className="media">
           <div className="media-left">
             <div className="image">
@@ -644,7 +667,7 @@ registerBlockType( 'purdue-blocks/faculty-profile-card', {
                             `https://${ props.attributes.personalLink }`
                         }
                       >
-                        { props.attributes.personalLink }
+                        { props.attributes.personalLinkText ? props.attributes.personalLinkText :props.attributes.personalLink  }
                       </a>
                       <span>Personal Website</span>
                     </div>
@@ -710,7 +733,7 @@ registerBlockType( 'purdue-blocks/faculty-profile-card', {
         </div>
       </div>
     ) : (
-      <div className={`faculty-profile-card faculty-profile-card--${props.attributes.styleToggle} box${props.attributes.height==="auto"?"":" faculty-profile-card--full-height"}`}>
+      <div {...blockProps} className={`faculty-profile-card faculty-profile-card--${props.attributes.styleToggle} box${props.attributes.height==="auto"?"":" faculty-profile-card--full-height"}`}>
         <div className="media">
           <div className="media-left">
             <div className="image">
@@ -721,7 +744,7 @@ registerBlockType( 'purdue-blocks/faculty-profile-card', {
             <div className="content">
             {
                 props.attributes.titlePosition?<p className="faculty-title faculty-title-side">{props.attributes.title}</p>:""
-              }  
+              }
             {props.attributes.bioPosition&&props.attributes.styleToggle !== 'mini'  ? (
                   <InnerBlocks.Content />
               ) : ''}
@@ -793,7 +816,7 @@ registerBlockType( 'purdue-blocks/faculty-profile-card', {
                             `https://${ props.attributes.personalLink }`
                         }
                       >
-                        { props.attributes.personalLink }
+                        { props.attributes.personalLinkText ? props.attributes.personalLinkText:props.attributes.personalLink }
                       </a>
                       <span>Personal Website</span>
                     </div>
@@ -835,10 +858,10 @@ registerBlockType( 'purdue-blocks/faculty-profile-card', {
         <div className="level">
           <div className="level-left">
             <div className="level-item">
-              <p className="faculty-name">{props.attributes.name}</p>
+              <h2 className="faculty-name">{props.attributes.name}</h2>
               {
                 props.attributes.titlePosition?"":<p className="faculty-title">{props.attributes.title}</p>
-              }              
+              }
             </div>
           </div>
           { props.attributes.includeSocial ? (
@@ -868,4 +891,5 @@ registerBlockType( 'purdue-blocks/faculty-profile-card', {
     );
     return returned;
   },
+  deprecated: dep
 } );

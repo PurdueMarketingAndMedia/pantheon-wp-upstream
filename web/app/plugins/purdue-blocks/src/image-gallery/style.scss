@@ -1,0 +1,295 @@
+/**
+ * #.# Styles
+ *
+ * CSS for both Frontend+Backend.
+ */
+.purdue-image-gallery{
+  &.has-white-background{
+    background:$white;
+    color:$black;
+  }
+  &.has-black-background{
+    background:$black;
+    color:$white;
+    a{
+      color:$boiler-gold
+    }
+  }
+  &.has-gray-background{
+    background:$primary-background-gray;
+    color:$black;
+  }
+  &.no-bottom-padding.section{
+    padding-bottom:0 !important;
+  }
+  .columns{
+    margin-top:1.75rem;
+    .column{
+      position:relative;
+    }
+    &.align-center{
+      justify-content: center;
+    }
+  }
+  .image-gallery-open{
+    position: relative;
+    overflow: hidden;
+    &.image-no-caption{
+      cursor:default;
+    }
+    &:hover{
+      .image-modal-button {
+        box-shadow: inset 0 0 0 5px $boiler-gold;
+      }
+    }
+    .image {
+      position: relative;
+      background-position: center;
+      background-size: cover;
+      transition: all 0.3s ease-in-out;
+      transform-origin: center;
+      background-repeat: no-repeat;
+      &:hover {
+        cursor: pointer;
+      }
+    }
+
+  }
+  .image-modal-button {
+    position: absolute;
+    bottom: 0;
+    right: 0;
+    border: none;
+    background: black;
+    color: white;
+    padding: 0.5rem 0.859375rem;
+    font-size: 1.25rem;
+    transition: all 0.1s ease;
+    &:hover {
+      cursor: pointer;
+    }
+    svg {
+      pointer-events: none;
+    }
+  }
+  .image-modal-content{
+    position:absolute;
+    top:0;
+    left:0;
+    margin:0.75rem;
+    background:$black;
+    color:$white;
+    padding:1rem;
+    width: calc(100% - 24px);
+    height:calc(100% - 24px);
+    display:none;
+    &:hover{
+      .image-modal-button {
+        box-shadow: inset 0 0 0 5px $boiler-gold;
+      }
+    }
+    .image-modal-button {
+      pointer-events: none;
+    }
+    &.modal-open{
+      display:block;
+    }
+
+  }
+  .image-modal-close{
+    width:100%;
+    height:100%;
+    display:flex;
+    align-items:center;
+    cursor: pointer;
+    position: absolute;
+    top: 0;
+    left: 0;
+    padding: 1rem;
+    p{
+      font-size:0.875rem;
+      margin-bottom:0;
+      pointer-events: none;
+      color:$white !important;
+    }
+  }
+  h2{
+    &.align-center{
+      text-align:center;
+    }
+  }
+  p.purdue-image-gallery__content{
+    &.align-center{
+      text-align:center;
+    }
+  }
+  &.purdue-image-gallery--mixed{
+    .pu-profile-gallery--modal{
+      @include mobile{
+        padding:5rem 1.5rem;
+      }
+      .container{
+        @include touch{
+          padding:0 1rem;
+        }
+      }
+      .modal--close-button{
+        border: 2px solid $white;
+        color: $white;
+        top: 2rem;
+        right: 2rem;
+        background-color: inherit;
+        @include mobile{
+          right:1rem;
+          top: 1.5rem;
+        }
+        &:focus {
+          background-color: #fff;
+          color: #000;
+          outline-color: #000;
+        }
+      }
+    }
+    figure.full-image{
+      display: flex;
+      align-items: center;
+      flex-direction: column;
+      justify-content: center;
+      figcaption{
+        color:$white;
+        padding-top:1rem;
+      }
+    }
+  }
+  .purdue-gallery-slider-large{
+    width:100%;
+    position: relative;
+    margin-bottom: 3rem;
+    height: 68vh;
+    display: flex;
+    align-items: center;
+    @include mobile{
+      margin-bottom: 2rem;
+    }
+    .glide__track{
+      width:900px;
+      margin:0 auto;
+      @include touch{
+        width:calc(100vw - 200px);
+      }
+      @include mobile{
+        width:calc(100vw - 80px);
+      }
+    }
+    .glide__slide{
+      height:auto;
+      display:flex;
+      align-items: center;
+      justify-content: center;
+    }
+    figure{
+      width:100%;
+      height: 100%;
+      max-height: 100%;
+      max-width: 100%;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      position: relative;
+      justify-content: center;
+      img{
+        max-width:100%;
+        border-radius:4px;
+        max-height: 58vh;
+      }
+      figcaption{
+        color:$white;
+        padding-top:0.5rem;
+      }
+    }
+    .glide__arrow {
+      overflow: hidden;
+      text-indent: -9999px;
+      background-repeat: no-repeat;
+      background-position: 50%;
+      border: none;
+      box-shadow: none;
+      transform: none;
+      width: 20px;
+      background-color: rgba(0,0,0,0);
+      opacity: .75;
+      &--left{
+        background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 448 512'%3E%3C!--! Font Awesome Pro 6.4.0 by @fontawesome - https://fontawesome.com License - https://fontawesome.com/license (Commercial License) Copyright 2023 Fonticons, Inc. --%3E%3Cpath fill='%23ffffff' d='M9.4 233.4c-12.5 12.5-12.5 32.8 0 45.3l160 160c12.5 12.5 32.8 12.5 45.3 0s12.5-32.8 0-45.3L109.2 288 416 288c17.7 0 32-14.3 32-32s-14.3-32-32-32l-306.7 0L214.6 118.6c12.5-12.5 12.5-32.8 0-45.3s-32.8-12.5-45.3 0l-160 160z'/%3E%3C/svg%3E");
+        left:0;
+
+      }
+      &--right{
+        right:0;
+        background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 448 512'%3E%3C!--! Font Awesome Pro 6.4.0 by @fontawesome - https://fontawesome.com License - https://fontawesome.com/license (Commercial License) Copyright 2023 Fonticons, Inc. --%3E%3Cpath fill='%23ffffff' d='M438.6 278.6c12.5-12.5 12.5-32.8 0-45.3l-160-160c-12.5-12.5-32.8-12.5-45.3 0s-12.5 32.8 0 45.3L338.8 224 32 224c-17.7 0-32 14.3-32 32s14.3 32 32 32l306.7 0L233.4 393.4c-12.5 12.5-12.5 32.8 0 45.3s32.8 12.5 45.3 0l160-160z'/%3E%3C/svg%3E");
+
+      }
+      &:hover{
+        opacity: 1;
+      }
+      &:focus {
+        outline: revert;
+      }
+    }
+  }
+  .purdue-gallery-slider-thumbnail{
+    margin-top:auto;
+    .glide__slides{
+      margin:0 auto;
+    }
+    .glide__track{
+      width:100%;
+      @include touch{
+        width:calc(100vw - 1.5rem);
+      }
+    }
+    .glide__slide{
+      height:auto;
+      border-radius:4px;
+      &--active{
+        border:3px solid $rush-gold;
+      }
+    }
+    figure{
+      padding-top: 100%;
+      height: auto;
+      top: 0;
+      left: 0;
+      width: 100%;
+      position:relative;
+      border-radius:4px;
+      cursor: pointer;
+      img{
+        position: absolute;
+        width: 100%;
+        height: 100%;
+        top: 0;
+        left: 0;
+        min-height: 0;
+        object-fit: cover;
+      }
+    }
+  }
+  // .container.slider-container{
+  //   height: 100%;
+  //   max-height: 100%;
+  //   display: flex;
+  //   flex-direction: column;
+  // }
+  .index-indicator{
+    color: $white;
+    top: 2rem;
+    left: 4rem;
+    position: absolute;
+    @include mobile{
+      left: 2rem;
+    }
+  }
+}
+
+
+

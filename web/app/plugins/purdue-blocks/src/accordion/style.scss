@@ -4,65 +4,95 @@
  * CSS for both Frontend+Backend.
  */
 
- .accordion{
-   border:1px solid $cool-gray;
-   border-radius: 0.625rem;
-   font-family:$acumin-pro;
-   margin:1rem 0;
-   position: relative;
-   cursor: pointer;
-   background-color: $white;
-  .accordion-title{
-    padding: 2.1875rem 3rem 2.1875rem 1.875rem;
-    margin:0 !important;
-    font-size:1.125rem;
-    font-weight:700;
-    line-height:1.875rem;
-    position:relative;
-    span{
+.accordion {
+  box-shadow: $box-shadow;
+  border-radius: 4px;
+  border: 1px solid $primary-background-gray;
+  font-family: $acumin-pro;
+  margin: 1rem 0;
+  position: relative;
+  cursor: pointer;
+  background-color: $white;
+
+  h1, h2, h3, h4, h5, h6 {
+    margin-bottom: 0 !important;
+  }
+  .accordion-title {
+    padding: 1.25rem 3.5rem 1.25rem 1.25rem;
+    margin: 0 !important;
+    font-size: 1.25rem;
+    font-weight: 700;
+    font-family: United Sans, Impact, Arial Black, "sans serif";
+    line-height: 1.5;
+    position: relative;
+    color: $black;
+    width: 100%;
+    text-align: left;
+    background-color: #ffffff;
+    border: none;
+    cursor: pointer;
+
+    span,
+    strong,
+    em {
       pointer-events: none;
     }
-    &:after{
-      font-family: "Font Awesome 5 Free"; 
-      content: "\f078";
-      color:$cool-gray;
-      position: absolute;
-      right:1.5rem;
-      top:50%;
-      transform: translateY(-50%);
-    }
-  }  
-  .accordion-content{
-    display:none;
-    padding: 0 1.875rem 2.1875rem;
-    margin-top:-1rem;
-    height:0;
-    opacity: 0;
-    p{
-      line-height:1.875rem;
-      &:not(:last-child){
-        margin-bottom:0.625rem;
-      }
-    }
-  }
-  &.is-open{
-      .accordion-title{
-          &:after{
-            font-family: "Font Awesome 5 Free"; 
-            content: "\f077";
-            color:$cool-gray;
-          }
-      }  
-      .accordion-content{
-        display:block;
-        height:auto;
-        opacity: 1;
-        animation: fadeIn 1s;
-      }
-  }
 
- }
- @keyframes fadeIn {
-  from { opacity: 0; }
-    to { opacity: 1; }
+    &:after {
+      font-family: "Font Awesome 5 Free";
+      content: "\f078";
+      color: $aged-gold;
+      position: absolute;
+      right: 1.25rem;
+      top: 1.3rem;
+    }
+    @include mobile {
+      font-size: 1.125rem;
+    }
+  }
+  .accordion-content {
+    display: none;
+    padding: 0 1.25rem 1.25rem;
+    height: 0;
+    opacity: 0;
+    p {
+      line-height: 1.5;
+      color: $black;
+      &:not(:last-child) {
+        margin-bottom: 0.625rem;
+      }
+    }
+    li {
+      color: $black;
+    }
+    a {
+      color: $aged-gold;
+      &:hover {
+        color: $aged-gold;
+      }
+    }
+  }
+  &.is-open {
+      .accordion-title {
+      &:after {
+        font-family: "Font Awesome 5 Free";
+        content: "\f077";
+      }
+    }
+
+    & > .accordion-content {
+      display: block;
+      height: auto;
+      opacity: 1;
+      animation: fadeIn 1s;
+    }
+  }
+}
+@keyframes fadeIn {
+  from {
+    opacity: 0;
+  }
+  to {
+    opacity: 1;
+  }
 }

@@ -23,6 +23,7 @@ const {
   MediaUploadCheck,
   MediaUpload,
   InnerBlocks,
+  useBlockProps
 } = wp.blockEditor;
 
 const BLOCKS_TEMPLATE = [["core/paragraph", { placeholder: "Add content" }]];
@@ -78,11 +79,12 @@ registerBlockType("purdue-blocks/info-box-hero", {
     title: { type: "string", source: "html", selector: ".title" },
     subText: { type: "string", source: "html", selector: "p.content" },
     imgUrl: { type: "string", default: "" },
-    titleLevel: { type: "string", default: "p" },
+    titleLevel: { type: "string", default: "h1" },
   },
 
   supports: {
     className: false,
+    anchor: true,
   },
 
   // Block description in side panel
@@ -104,6 +106,7 @@ registerBlockType("purdue-blocks/info-box-hero", {
               label="Heading level of the title"
               value={props.attributes.titleLevel}
               options={[
+                { label: "H1", value: "h1" },
                 { label: "H2", value: "h2" },
                 { label: "H3", value: "h3" },
                 { label: "H4", value: "h4" },
@@ -160,7 +163,7 @@ registerBlockType("purdue-blocks/info-box-hero", {
                   <div className={`info-box-content`}>
                     <div className="title">
                       <RichText
-                        tagname={props.setAttributes.titleLevel}
+                        tagName={props.setAttributes.titleLevel}
                         value={props.attributes.title}
                         className={"title"}
                         onChange={(text) => {
@@ -173,7 +176,7 @@ registerBlockType("purdue-blocks/info-box-hero", {
                     </div>
                     <div className="content">
                       <RichText
-                        tagname="p"
+                        tagName="p"
                         value={props.attributes.subText}
                         className={"content"}
                         onChange={(text) => {
@@ -205,11 +208,11 @@ registerBlockType("purdue-blocks/info-box-hero", {
    * @returns {Mixed} JSX Frontend HTML.
    */
   save: (props) => {
+    const blockProps = useBlockProps.save();
     const returned = (
-      <div className="info-box-hero">
+      <div {...blockProps} className="info-box-hero">
         <div
           className={`image`}
-          role="img"
           style={{ backgroundImage: `url(${props.attributes.imgUrl})` }}
           aria-label={props.attributes.altText}
         >

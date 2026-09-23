@@ -94,14 +94,17 @@ document.addEventListener( 'DOMContentLoaded', () => {
 		} );
 	} );
 
-	// ── Scroll current item into view ─────────────────────────────────────────
+	// ── Centre the current item in the sidebar ───────────────────────────────
 	// The sidebar is its own scroll container (overflow-y: auto, capped height).
-	// On a deep menu the current page's link can sit below the fold, so nudge the
-	// container's scroll position to reveal it. We scroll the container directly
+	// On a deep menu the current page's link can sit below the fold, so we set the
+	// container's scroll position to centre it. We scroll the container directly
 	// (not element.scrollIntoView, which would also scroll the page/window) and
-	// center the item in the area below the sticky filter bar so its ancestors
-	// stay visible above it for context.
-	document.querySelectorAll( '.scn-block' ).forEach( ( block ) => {
+	// centre within the area *below* the sticky filter bar, so the item never
+	// lands under it and its ancestors stay visible above it for context.
+	//
+	// Always instant, never smooth: this runs on arrival, where animating the
+	// sidebar reads as jitter rather than as feedback.
+	const centreActiveItem = ( block ) => {
 		// Not scrollable (e.g. mobile, where the block is static/visible) → nothing to do.
 		if ( block.scrollHeight <= block.clientHeight ) return;
 
@@ -113,22 +116,81 @@ document.addEventListener( 'DOMContentLoaded', () => {
 		const blockRect  = block.getBoundingClientRect();
 		const activeRect = active.getBoundingClientRect();
 
-		// Already fully visible within the viewport → leave it be.
-		if ( activeRect.top >= blockRect.top && activeRect.bottom <= blockRect.bottom ) {
-			return;
-		}
-
 		// Height of the sticky filter bar so the item lands below it, not under it.
 		const filter  = block.querySelector( '.scn-filter' );
 		const filterH = filter ? filter.offsetHeight : 0;
 
 		// Offset of the active item from the top of the scrollable content.
 		const activeOffset = activeRect.top - blockRect.top + block.scrollTop;
-		// Center it in the visible area beneath the filter bar.
+		// Centre it in the visible area beneath the filter bar. Values outside the
+		// scrollable range are clamped by the browser, so an item near either end
+		// simply rests against that end rather than being forced to the middle.
 		const visibleH = block.clientHeight - filterH;
-		const target   = activeOffset - filterH - Math.max( 0, ( visibleH - activeRect.height ) / 2 );
+		const ideal    = activeOffset - filterH - Math.max( 0, ( visibleH - activeRect.height ) / 2 );
 
-		block.scrollTop = Math.max( 0, target );
+		// Clamp to the scrollable range *before* the snap below reasons about it.
+		// Assigning an out-of-range scrollTop is harmless — the browser clamps it —
+		// but the snap asks "which row sits at the top of the visible area", and
+		// that has to be answered from the position actually applied, not the ideal
+		// one. Near either end of a short menu the ideal routinely overshoots, and
+		// the snap would then inspect a region the reader never sees.
+		const maxScroll = Math.max( 0, block.scrollHeight - block.clientHeight );
+		const target    = Math.min( Math.max( 0, ideal ), maxScroll );
+
+		// Centring lands on an arbitrary pixel, which usually slices whichever row
+		// straddles the top of the visible area in half. Find that row and scroll
+		// up to its top edge so it reads in full — at most one row of movement.
+		// Rows inside a collapsed section have no layout box, hence the height test.
+		const regionTop = target + filterH;
+		let clippedRowTop = null;
+		block.querySelectorAll( '.scn-nav__link, .scn-nav__trigger--l1' ).forEach( ( row ) => {
+			const rowH = row.offsetHeight;
+			if ( ! rowH ) return;
+			const rowTop = row.getBoundingClientRect().top - blockRect.top + block.scrollTop;
+			if ( rowTop < regionTop - 0.5 && rowTop + rowH > regionTop + 0.5 ) {
+				clippedRowTop = rowTop;
+			}
+		} );
+
+		let finalTop = target;
+		if ( null !== clippedRowTop ) {
+			const snapped = clippedRowTop - filterH;
+			// Scrolling up pushes the active item down the visible area. Only take
+			// the snap while the active item still fits below it; otherwise keeping
+			// the current page visible wins over a tidy top edge.
+			const slackBelow = ( target + block.clientHeight ) - ( activeOffset + activeRect.height );
+			if ( target - snapped <= slackBelow ) {
+				finalTop = snapped;
+			}
+		}
+
+		block.scrollTop = Math.min( Math.max( 0, finalTop ), maxScroll );
+	};
+
+	document.querySelectorAll( '.scn-block' ).forEach( ( block ) => {
+		// Once the reader touches the sidebar, its scroll position belongs to them —
+		// a later settle pass must not yank it back. Tracked via input events rather
+		// than a scroll listener, which cannot tell our own scrolling from theirs.
+		let userEngaged = false;
+		[ 'pointerdown', 'wheel', 'touchstart', 'keydown' ].forEach( ( evt ) => {
+			block.addEventListener( evt, () => { userEngaged = true; }, { passive: true, once: true } );
+		} );
+
+		const pass = () => {
+			if ( ! userEngaged ) centreActiveItem( block );
+		};
+
+		pass();
+
+		// Re-run once layout has settled. Webfonts and images land after
+		// DOMContentLoaded and change row heights, which would otherwise leave the
+		// first measurement stale and the item off-centre (or off-screen).
+		if ( document.readyState !== 'complete' ) {
+			window.addEventListener( 'load', pass, { once: true } );
+		}
+		if ( document.fonts && document.fonts.ready ) {
+			document.fonts.ready.then( pass );
+		}
 	} );
 
 	// ── Filter ───────────────────────────────────────────────────────────────

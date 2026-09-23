@@ -1,6 +1,6 @@
 /* eslint-disable react/jsx-key */
 /* eslint-disable no-nested-ternary */
-
+import dep from './dep';
 
 const { __ } = wp.i18n; // Import __() from wp.i18n
 const { registerBlockType } = wp.blocks; // Import registerBlockType() from wp.blocks
@@ -16,7 +16,7 @@ const {
   Button,
   Disabled,
 } = wp.components;
-const { RichText, InspectorControls, MediaUploadCheck, MediaUpload, InnerBlocks } = wp.blockEditor;
+const { RichText, InspectorControls, MediaUploadCheck, MediaUpload, InnerBlocks, useBlockProps } = wp.blockEditor;
 const { select } = wp.data;
 const BLOCKS_TEMPLATE = [
   [ 'core/paragraph', { placeholder: 'Body content copy' } ],
@@ -73,6 +73,7 @@ registerBlockType("purdue-blocks/large-featured-story", {
    */
 
   attributes: {
+    layout: { type: "string", default: "gradient" },
     storyTitle: { type: 'string', source: 'html', selector: '.story-title' },
     ctaOptionalSub: { type: "string", default: "" },
     hasLink: { type: 'boolean', default: false },
@@ -92,6 +93,7 @@ registerBlockType("purdue-blocks/large-featured-story", {
 
   supports: {
     className: false,
+    anchor: true,
   },
 
   // Block description in side panel
@@ -113,6 +115,19 @@ registerBlockType("purdue-blocks/large-featured-story", {
     return [
       <InspectorControls>
         <PanelBody>
+        <PanelRow>
+            <RadioControl
+              label="Layout"
+              selected={ props.attributes.layout }
+              options={ [
+                { label: 'Gradient', value: 'gradient' },
+                { label: 'Text Box', value: 'box' },
+              ] }
+              onChange={ ( layout ) => {
+                props.setAttributes( {layout} )
+              } }
+            />
+          </PanelRow>
         <PanelRow>
             <SelectControl
               label="Heading Level of the Header"
@@ -269,7 +284,7 @@ registerBlockType("purdue-blocks/large-featured-story", {
             </MediaUploadCheck> ) : '' }
         </PanelBody>
       </InspectorControls>,
-      <div className="pu-cta-hero pu-large-image pu-large-image-editor animate">
+      <div className={`pu-cta-hero pu-large-image pu-large-image-editor animate${props.attributes.layout === "box" ? " pu-large-image--box" : ""}`}>
         <div className="hero is-large">
           <div className="hero-body">
           <MediaUploadCheck>
@@ -287,7 +302,7 @@ registerBlockType("purdue-blocks/large-featured-story", {
               return (
                 <div
                   className={"background-image"}
-                  role="img"
+                  role={`${props.attributes.altText?"img":""}`}
                   style={{ backgroundImage: `url(${props.attributes.imgUrl})` }}
                   aria-label={props.attributes.altText}
                 >
@@ -318,7 +333,6 @@ registerBlockType("purdue-blocks/large-featured-story", {
                     } }
                     placeholder="Add header"
                     keepPlaceholderOnFocus={ true }
-                    allowedFormats={ [] }
                   >
                   </RichText>
                   <InnerBlocks
@@ -359,10 +373,11 @@ registerBlockType("purdue-blocks/large-featured-story", {
    * @returns {Mixed} JSX Frontend HTML.
    */
   save: (props) => {
+    const blockProps = useBlockProps.save();
     const videoId = getVideoId(props.attributes.videoUrlYoutube);
     const iframeMarkup = <iframe id={videoId} class="pu-lightbox-youtube" title={props.attributes.videoTitle } src={`https://www.youtube.com/embed/${videoId}`} frameborder="0" allowfullscreen></iframe>;
     const returned = (
-      <div className="pu-cta-hero pu-large-image">
+      <div {...blockProps} className={`pu-cta-hero pu-large-image${props.attributes.layout === "box" ? " pu-large-image--box animate" : ""}`}>
         <div className="hero is-large">
           <div className="hero-body">
             <div
@@ -399,7 +414,7 @@ registerBlockType("purdue-blocks/large-featured-story", {
                     <span className="read-more-button-icon">
                     </span>
                     </a>:""}
-                  <button className="pu-lightbox-button">
+                  <button className="pu-lightbox-button" aria-haspopup="dialog">
                   { props.attributes.buttonText }
                   </button>
                   </div>:""}
@@ -408,10 +423,10 @@ registerBlockType("purdue-blocks/large-featured-story", {
           </div>
         </div>
         {props.attributes.addLightBox?
-        <div className="pu-lightbox">
-          <div className={`modal--close-button`}>
+        <div className="pu-lightbox" role="dialog" aria-modal="true">
+          <button className={`modal--close-button`} aria-label="Close">
             <i class="fas fa-times" aria-hidden="true"></i>
-          </div>
+          </button>
           <div className="container">
             <div className="video-container">
               <div className="video">
@@ -427,6 +442,7 @@ registerBlockType("purdue-blocks/large-featured-story", {
     );
     return returned;
   },
+  deprecated: dep
 });
 
 function getVideoId(url) {
@@ -437,4 +453,4 @@ function getVideoId(url) {
     ? match[2]
     : null;
 }
-  
+

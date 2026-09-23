@@ -21,6 +21,9 @@
         line-height:1.75 !important;
         width:100%;
         font-weight:400;
+        a, a:hover{
+          color:$aged-gold;
+        }
       }
     }
     &.cta-card--height-auto{
@@ -36,8 +39,12 @@
         line-height:1.67 !important;
         width:100%;
         padding:0;
+        color:$black !important;
         @include mobile{
           padding:0 0.5rem; 
+        }
+        a, a:hover{
+          color:$aged-gold;
         }
       }
       p.title{
@@ -139,9 +146,13 @@
       font-weight:800;
       font-size:1.125rem;
       text-transform:uppercase;
-      color:$aged-gold;
+      color:$aged-gold !important;
       margin-top:1.625rem;
       letter-spacing:50;
+      text-decoration:none;
+      &:hover{
+        color:$black;
+      }
       @include mobile{
         padding:0 0.5rem; 
       }
@@ -159,10 +170,70 @@
     }
     
 }
-a.cta-card-horizonal:hover,a.cta-card-horizonal:focus{
-  color:$black;
-  box-shadow: $box-shadow-hover;
-  .read-more-button{
-    color:$black;
+
+.cta-card-vertical {
+  box-shadow:$box-shadow;
+  height:100%;
+  &.cta-card--height-auto{
+    height:auto;
+  }
+  .columns{
+    display:flex;
+    flex-direction:column;
+    margin:0 !important;
+    .column{
+      padding:1.25rem;
+      .title{
+        font-size:1.5rem;
+        font-weight:700;
+        margin-bottom:1rem;
+        color:$black;
+        line-height:1.3;
+        &.header-color-gold{
+          color:$aged-gold;
+          &+.content{
+            color:$aged-gold;
+          }
+        }
+        &.header-color-steel{
+          color:$steel-gray;
+        }
+        &.header-centered{
+          text-align: center;
+        }
+      }
+      .content{
+        font-size:1.25rem;
+        margin-bottom:0;
+        &.content-centered{
+          text-align: center;
+        }
+      }
+      &.cta-card-vertical__image{
+        padding: 66.6666% 0 0;
+        position:relative;
+        .image.is-3by2{
+          padding-top:0;
+          position:absolute;
+          top:0;
+          left:0;
+          width: 100%;
+          height: 100%;
+          img{
+            object-fit: cover;
+    object-position: 50% 50%;
+          }
+        }
+      }
+    }
+  }
+  &.cta-card-1by1{
+    .columns{
+      .column{
+        &.cta-card-vertical__image{
+          padding: 100% 0 0;
+        }
+      }
+    }
   }
 }

@@ -23,7 +23,7 @@ const {
   RadioControl,
   TextControl,
 } = wp.components;
-const { InspectorControls, MediaUploadCheck, MediaUpload } = wp.blockEditor;
+const { InspectorControls, MediaUploadCheck, MediaUpload,useBlockProps } = wp.blockEditor;
 
 /**
  * Register: aa Gutenberg Block.
@@ -90,6 +90,7 @@ registerBlockType("bulma-blocks/link-card", {
 
   supports: {
     className: false,
+    anchor: true,
   },
 
   // Block description in side panel
@@ -383,6 +384,7 @@ registerBlockType("bulma-blocks/link-card", {
    * @returns {Mixed} JSX Frontend HTML.
    */
   save: (props) => {
+    const blockProps = useBlockProps.save();
     const returned =
       props.attributes.layout === "horizontal" ? (
         <a
@@ -390,6 +392,7 @@ registerBlockType("bulma-blocks/link-card", {
           target={props.attributes.external ? "_blank" : "_self"}
           className={`card media link-card-horizontal${props.attributes.height==="auto"?" link-card__height-auto":""}`}
           rel="noopener noreferrer"
+          {...blockProps}
         >
           <div className={"media-left"}>
             <figure className="image">
@@ -429,7 +432,7 @@ registerBlockType("bulma-blocks/link-card", {
             ""
           )}
           <div className={`media-content${props.attributes.verticalContent?" media-content__vertical-top":""}`}>
-            <p className={"title is-4"}>{props.attributes.subText}</p>
+            <h3 className={"title is-4"}>{props.attributes.subText}</h3>
             {props.attributes.verticalContent !== ""? (
               <p className={"vertical-subtext"}>{props.attributes.verticalContent}</p>
             ) : (
@@ -451,7 +454,7 @@ registerBlockType("bulma-blocks/link-card", {
             ""
           )}
           <div className={`media-content${props.attributes.verticalContent?" media-content__vertical-top":""}`}>
-            <p className={"title is-4"}>{props.attributes.subText}</p>
+            <h3 className={"title is-4"}>{props.attributes.subText}</h3>
             {props.attributes.verticalContent !== ""? (
               <p className={"vertical-subtext"}>{props.attributes.verticalContent}</p>
             ) : (
@@ -477,7 +480,7 @@ registerBlockType("bulma-blocks/link-card", {
             ""
           )}
           <div className={`media-content${props.attributes.squareSubText?"":" media-content__vertical-center"}`}>
-            <p className={"title is-4"}>{props.attributes.squareTitle}</p>
+            <h3 className={"title is-4"}>{props.attributes.squareTitle}</h3>
             <p>{props.attributes.squareSubText}</p>
           </div>
         </a>
@@ -494,7 +497,7 @@ registerBlockType("bulma-blocks/link-card", {
             ""
           )}
           <div className={`media-content${props.attributes.squareSubText?"":"media-content__vertical-center"}`}>
-            <p className={"title is-4"}>{props.attributes.squareTitle}</p>
+            <h3 className={"title is-4"}>{props.attributes.squareTitle}</h3>
             <p>{props.attributes.squareSubText}</p>
           </div>
         </div>

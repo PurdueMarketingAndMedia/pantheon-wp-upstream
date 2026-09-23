@@ -199,10 +199,15 @@
 		width: calc(100% + 1.5rem);
 		background-color: #fff;
 		padding: .5rem .75rem 0;
-		// Border on the sides + bottom only; the trigger's gold underline
-		// (.is-open ::after) forms the top edge where the popup meets the row.
-		border: 1px solid #d9d7d2;
-		border-top: none;
+		// Folded in from the site's Additional CSS, which overrode this with the
+		// `border` shorthand and so reinstated a top edge in #ccc. Kept as-is to
+		// preserve the shipped appearance.
+		// NOTE: the original intent here was sides + bottom only, letting the
+		// trigger's gold underline (.is-open ::after) form the top edge where the
+		// popup meets the row. If that was the desired look, restore
+		// `border: 1px solid #d9d7d2; border-top: none;` — that is a visual
+		// change, so it is deliberately not made here.
+		border: 1px solid #ccc;
 		border-bottom-right-radius: 4px;
 		border-bottom-left-radius: 4px;
 		z-index: 10;
@@ -482,6 +487,15 @@
 		font-weight: 700;
 		font-size: 0.9rem;
 		margin: 1rem 0 0.5rem;
+	}
+
+	// One editor card per CTA in the repeater, so stacked CTAs stay legible.
+	&__cta {
+		background: $white;
+		border: 1px solid #ddd;
+		border-radius: 4px;
+		padding: 1rem;
+		margin-bottom: 1rem;
 	}
 
 	&__rich-label {

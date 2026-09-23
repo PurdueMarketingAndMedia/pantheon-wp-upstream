@@ -107,6 +107,7 @@ searchbars.forEach((searchbar) => {
     field.value = "";
     submit.classList.remove("active");
     clear.classList.remove("active");
+    field.focus();
   });
   if (searchbar.getAttribute("name") === "searchform") {
     const placeholders = searchbar

@@ -23,7 +23,7 @@ const {
   RadioControl,
   Button,
 } = wp.components;
-const { RichText, InspectorControls, MediaUploadCheck, MediaUpload } = wp.blockEditor;
+const { RichText, InspectorControls, MediaUploadCheck, MediaUpload, useBlockProps } = wp.blockEditor;
 
 /**
  * Register: aa Gutenberg Block.
@@ -74,6 +74,7 @@ registerBlockType( 'purdue-blocks/card', {
 
   supports: {
     className: false,
+    anchor: true,
   },
 
   // Block description in side panel
@@ -200,7 +201,7 @@ registerBlockType( 'purdue-blocks/card', {
         </MediaUploadCheck>
         <div className="title">
           <RichText
-            tagname="p"
+            tagName="p"
             value={ props.attributes.title }
             className={ 'title' }
             onChange={ ( text ) => {
@@ -214,7 +215,7 @@ registerBlockType( 'purdue-blocks/card', {
         </div>
         <div className="content">
           <RichText
-            tagname="p"
+            tagName="p"
             value={ props.attributes.subText }
             className={ 'content' }
             onChange={ ( text ) => {
@@ -242,8 +243,11 @@ registerBlockType( 'purdue-blocks/card', {
    * @returns {Mixed} JSX Frontend HTML.
    */
   save: ( props ) => {
+    const blockProps = useBlockProps.save();
+
     const returned = ( props.attributes.hasLink === true ?
       <a
+      {...blockProps}
         href={ props.attributes.link }
         target={ props.attributes.external ? '_blank' : '_self' }
         className={ `square-card${ props.attributes.backgroundColor === 'gold' ? ' background-gold' : '' }${ props.attributes.borderColor === 'black' ? ' border-black' : '' }` }
@@ -266,6 +270,7 @@ registerBlockType( 'purdue-blocks/card', {
         { props.attributes.linkText ? <div className="read-more-button"><span>{ props.attributes.linkText }</span></div> : '' }
       </a> :
       <div
+      {...blockProps}
         className={ `square-card${ props.attributes.backgroundColor === 'gold' ? ' background-gold' : '' }${ props.attributes.borderColor === 'black' ? ' border-black' : '' }` }
       >
         { props.attributes.imgUrl ?

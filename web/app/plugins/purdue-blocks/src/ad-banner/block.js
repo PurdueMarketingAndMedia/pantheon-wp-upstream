@@ -18,7 +18,7 @@ const {
   TextControl,
   Button,
 } = wp.components;
-const { InspectorControls, MediaUploadCheck, MediaUpload } = wp.blockEditor;
+const { InspectorControls, MediaUploadCheck, MediaUpload, useBlockProps } = wp.blockEditor;
 
 /**
  * Register: aa Gutenberg Block.
@@ -77,6 +77,7 @@ registerBlockType( 'purdue-blocks/ad-banner', {
 
   supports: {
     className: false,
+    anchor: true,
   },
 
   // Block description in side panel
@@ -192,8 +193,11 @@ registerBlockType( 'purdue-blocks/ad-banner', {
    * @returns {Mixed} JSX Frontend HTML.
    */
   save: ( props ) => {
+    const blockProps = useBlockProps.save();
+
     const returned = (
       <div
+      {...blockProps}
         className={ 'banner ad-banner' }
       >
         <h2><span>{ props.attributes.heading }</span></h2>

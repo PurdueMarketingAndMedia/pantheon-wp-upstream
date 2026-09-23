@@ -43,11 +43,11 @@ function card($card,$type, $inculdeDesc,$includeThumb, $hasType, $hasTag, $backg
         $contentClass.=" flex-container--align-bottom";
     }
 
-    if(!$card["linkURL"] || ($card["linkURL"] && $card["linkURL2"])) {
+    if(!$card["linkURL"] || (!empty($card["linkURL"]) && !empty($card["linkURL2"])) ) {
         $cardClass .= ' purdue-home-cta-card--nolink';
     }
 
-    if($card["linkURL"] != "" && !$card['linkURL2']){
+    if($card["linkURL"] != "" && empty($card['linkURL2'])){
         $target = isset($card["external"]) && $card["external"] ? "_blank" : "_self";
         $ariaLabel = "";
         $buttonText = (is_null($card["buttonText"])) ? "Learn More" : $card["buttonText"];
@@ -197,6 +197,8 @@ function card($card,$type, $inculdeDesc,$includeThumb, $hasType, $hasTag, $backg
         }
         if($type=="story" && $card["linkURL2"]){
             $buttonText2 = (is_null($card["buttonText2"])) ? "Learn More" : $card["buttonText2"];
+            $buttonCSS2 = isset($card["buttonCSS2"]) ? $card["buttonCSS2"] : "";
+            $linkURL2 = isset($card["linkURL2"]) ? $card["linkURL2"] : "";
             $target2 = isset($card["external2"]) && $card["external2"] ? "_blank" : "_self";
             $external2 = isset($card["external2"]) && $card["external2"] ? "(Opens in a new tab)" : "";
             $ariaLabel2 = "";
@@ -207,7 +209,7 @@ function card($card,$type, $inculdeDesc,$includeThumb, $hasType, $hasTag, $backg
             }else{
                 $ariaLabel = "";
             }
-            $output.='<li><a class="purdue-home-button '.$card["buttonCSS2"].'" href="'.$card["linkURL2"].'" target='.$target2.' '.$ariaLabel2.'>'.$buttonText2.'</a></li>';
+            $output.='<li><a class="purdue-home-button '.$buttonCSS2.'" href="'.$linkURL2.'" target='.$target2.' '.$ariaLabel2.'>'.$buttonText2.'</a></li>';
         }
         if($type=="story" && ($card["linkURL"] || $card["linkURL2"])){
             $output.='</ul>';

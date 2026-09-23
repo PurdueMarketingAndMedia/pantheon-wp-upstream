@@ -20,7 +20,7 @@ const {
   TextControl,
   Button,
 } = wp.components;
-const { InspectorControls, RichText } = wp.blockEditor;
+const { InspectorControls, RichText, useBlockProps } = wp.blockEditor;
 
 /**
  * Register: aa Gutenberg Block.
@@ -68,6 +68,7 @@ registerBlockType( 'purdue-blocks/alert-banner', {
 
   supports: {
     className: false,
+    anchor: true,
   },
 
   // Block description in side panel
@@ -145,7 +146,7 @@ registerBlockType( 'purdue-blocks/alert-banner', {
       <div className={ `blocks-editor-alert blocks-editor-alert--${props.attributes.type} ${props.attributes.type}--${props.attributes.type === 'notice' ? props.attributes.noticeColor : props.attributes.alertColor}` }>
         <div className="content">
           <RichText
-            tagname="p"
+            tagName="p"
             value={props.attributes.content}
             className={"editor-alert-content"}
             onChange={(text) => {
@@ -157,7 +158,7 @@ registerBlockType( 'purdue-blocks/alert-banner', {
         </div>
         <div className="alert-link">
           <RichText
-            tagname="div"
+            tagName="div"
             value={props.attributes.linkText}
             className={"editor-link-content"}
             onChange={(linkText) => {
@@ -182,8 +183,10 @@ registerBlockType( 'purdue-blocks/alert-banner', {
    * @returns {Mixed} JSX Frontend HTML.
    */
   save: ( props ) => {
+    const blockProps = useBlockProps.save();
     const returned = (
-      <div className={ `alert-banner alert-banner--${props.attributes.type} ${props.attributes.type}--${props.attributes.type === 'notice' ? props.attributes.noticeColor : props.attributes.alertColor}` } >
+      <div {...blockProps} className={ `alert-banner alert-banner--${props.attributes.type} ${props.attributes.type}--${props.attributes.type === 'notice' ? props.attributes.noticeColor : props.attributes.alertColor}` } 
+      >
         <div className={'container'}>
           <RichText.Content
             className={"alert-banner--content"}

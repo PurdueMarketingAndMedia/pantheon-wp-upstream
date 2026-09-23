@@ -20,6 +20,15 @@ const makePanel = () => ( {
 	menuId: 0,
 } );
 
+const makeCta = () => ( {
+	id: crypto.randomUUID(),
+	heading: '',
+	text: '',
+	buttonLabel: '',
+	buttonURL: '',
+	buttonColor: 'black',
+} );
+
 const edit = ( { attributes, setAttributes } ) => {
 	const {
 		header,
@@ -37,6 +46,7 @@ const edit = ( { attributes, setAttributes } ) => {
 		ctaText,
 		ctaButtonLabel,
 		ctaButtonURL,
+		ctas,
 	} = attributes;
 
 	const [ menuOptions, setMenuOptions ] = useState( [] );
@@ -57,6 +67,25 @@ const edit = ( { attributes, setAttributes } ) => {
 		} else {
 			setAttributes( { panels: normalizeUuid( [ ...panels ] ) } );
 		}
+
+		// Lift a legacy single CTA into the repeatable array so blocks authored
+		// before the repeater show their CTA here. The old attributes are left
+		// alone — render.php only falls back to them when `ctas` is empty.
+		if ( ctas.length === 0 ) {
+			if ( ctaHeading || ctaText || ctaButtonLabel || ctaButtonURL ) {
+				setAttributes( {
+					ctas: [ {
+						...makeCta(),
+						heading: ctaHeading,
+						text: ctaText,
+						buttonLabel: ctaButtonLabel,
+						buttonURL: ctaButtonURL,
+					} ],
+				} );
+			}
+		} else {
+			setAttributes( { ctas: normalizeUuid( [ ...ctas ] ) } );
+		}
 	}, [] );
 
 	const updatePanel = ( index, key, value ) => {
@@ -71,6 +100,19 @@ const edit = ( { attributes, setAttributes } ) => {
 
 	const removePanel = ( index ) =>
 		setAttributes( { panels: panels.filter( ( _, i ) => i !== index ) } );
+
+	const updateCta = ( index, key, value ) => {
+		setAttributes( {
+			ctas: ctas.map( ( c, i ) =>
+				i === index ? { ...c, [ key ]: value } : c
+			),
+		} );
+	};
+
+	const addCta = () => setAttributes( { ctas: [ ...ctas, makeCta() ] } );
+
+	const removeCta = ( index ) =>
+		setAttributes( { ctas: ctas.filter( ( _, i ) => i !== index ) } );
 
 	const menuOptionsFull = [
 		{ label: '— select a menu —', value: '0' },
@@ -93,6 +135,11 @@ const edit = ( { attributes, setAttributes } ) => {
 		{ label: 'Gold', value: 'gold' },
 		{ label: 'Black', value: 'black' },
 		{ label: 'Gray', value: 'gray' },
+	];
+
+	const ctaButtonColorOptions = [
+		{ label: 'Black', value: 'black' },
+		{ label: 'Gold', value: 'gold' },
 	];
 
 	const headerLevelOptions = [
@@ -123,7 +170,7 @@ const edit = ( { attributes, setAttributes } ) => {
 						value={ layout }
 						options={ layoutOptions }
 						onChange={ ( v ) => setAttributes( { layout: v } ) }
-						help="Grid + Sidebar adds a right column with a smaller panel and a black CTA block."
+						help="Grid + Sidebar adds a right column with a smaller panel and one or more black CTA blocks."
 					/>
 					<SelectControl
 						label="Columns"
@@ -221,33 +268,53 @@ const edit = ( { attributes, setAttributes } ) => {
 							/>
 
 							<p className="clp-editor__sidebar-label">
-								<strong>Sidebar CTA (black block)</strong>
+								<strong>Sidebar CTAs (black blocks)</strong>
 							</p>
-							<TextControl
-								label="CTA Heading"
-								value={ ctaHeading }
-								onChange={ ( v ) => setAttributes( { ctaHeading: v } ) }
-							/>
-							<label className="clp-editor__rich-label">CTA Body</label>
-							<RichText
-								className="clp-editor__rich"
-								tagName="div"
-								multiline="p"
-								value={ ctaText }
-								allowedFormats={ [ 'core/bold', 'core/italic', 'core/link' ] }
-								onChange={ ( v ) => setAttributes( { ctaText: v } ) }
-								placeholder="CTA body text…"
-							/>
-							<TextControl
-								label="Button Label"
-								value={ ctaButtonLabel }
-								onChange={ ( v ) => setAttributes( { ctaButtonLabel: v } ) }
-							/>
-							<TextControl
-								label="Button URL"
-								value={ ctaButtonURL }
-								onChange={ ( v ) => setAttributes( { ctaButtonURL: v } ) }
-							/>
+							{ ctas.map( ( cta, ci ) => (
+								<div key={ cta.id } className="clp-editor__cta">
+									<TextControl
+										label="CTA Heading"
+										value={ cta.heading }
+										onChange={ ( v ) => updateCta( ci, 'heading', v ) }
+									/>
+									<label className="clp-editor__rich-label">CTA Body</label>
+									<RichText
+										className="clp-editor__rich"
+										tagName="div"
+										multiline="p"
+										value={ cta.text }
+										allowedFormats={ [ 'core/bold', 'core/italic', 'core/link' ] }
+										onChange={ ( v ) => updateCta( ci, 'text', v ) }
+										placeholder="CTA body text…"
+									/>
+									<TextControl
+										label="Button Label"
+										value={ cta.buttonLabel }
+										onChange={ ( v ) => updateCta( ci, 'buttonLabel', v ) }
+									/>
+									<TextControl
+										label="Button URL"
+										value={ cta.buttonURL }
+										onChange={ ( v ) => updateCta( ci, 'buttonURL', v ) }
+									/>
+									<SelectControl
+										label="Button Color"
+										value={ cta.buttonColor || 'black' }
+										options={ ctaButtonColorOptions }
+										onChange={ ( v ) => updateCta( ci, 'buttonColor', v ) }
+									/>
+									<Button
+										isDestructive
+										variant="secondary"
+										onClick={ () => removeCta( ci ) }
+									>
+										Remove CTA
+									</Button>
+								</div>
+							) ) }
+							<Button variant="primary" onClick={ addCta }>
+								+ Add CTA
+							</Button>
 						</div>
 					) }
 				</div>

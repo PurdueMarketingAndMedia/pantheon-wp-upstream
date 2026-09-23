@@ -4,23 +4,31 @@
  *
  * @package WordPress
  */
-	
+
 function render_block_purdue_news($attributes){
     $results=[];
-    $invalidurl = false;
-    if(@simplexml_load_file( $attributes['feedURL'] )){
-        $rss=@simplexml_load_file( $attributes['feedURL'] );
-    }else{
-        $invalidurl = true;
-        return '<div class="components-placeholder"><div class="notice notice-error">Invalid RSS feed URL.</div></div>';
-    }
-    if(!empty($rss)){
-        $id=0; 
-        foreach ($rss->channel->item as $item) {  
-            $title = $item->title;
-            $link = $item->link;
-            $description = $item->description;
-            $imgURLMatch = preg_match("/img src=\"([^\"]+)\"/", $description, $matchimgURL);
+
+    $rss = fetch_feed( $attributes['feedURL'] );
+
+	if ( is_wp_error( $rss ) ) {
+		return '<div class="components-placeholder"><div class="notice notice-error"><strong>' . __( 'RSS Error:' ) . '</strong> ' . $rss->get_error_message() . '</div></div>';
+	}
+
+	if ( ! $rss->get_item_quantity() ) {
+		return '<div class="components-placeholder"><div class="notice notice-error">' . __( 'An error has occurred, which probably means the feed is down. Try again later.' ) . '</div></div>';
+	}
+    $rss_items  = $rss->get_items( 0, 10);
+    if(!empty($rss_items)){
+        $id=0;
+        foreach ($rss_items as $item) {
+            $title = esc_html( trim( strip_tags( $item->get_title() ) ) );
+            if ( empty( $title ) ) {
+                $title = __( '(no title)' );
+            }
+            $link = $item->get_link();
+            $link = esc_url( $link );
+            $description = $item->get_description();
+            $imgURLMatch = preg_match("/img.+?src=\"([^\"]+)\"/", $description, $matchimgURL);
             if($imgURLMatch){
                 $imgURL=$matchimgURL[1];
             }else{
@@ -36,10 +44,10 @@ function render_block_purdue_news($attributes){
             if(strlen(strip_tags(preg_replace('/<figure[^>]*>.*?<\/figure>/i', ' ', $description)))>0){
             $text=substr(strip_tags(preg_replace('/<figure[^>]*>.*?<\/figure>/i', ' ', $description)), 0, 300)."...";
             }
-            $postDate = $item->pubDate;
-            $date = date('M d, Y',strtotime($postDate));
-            $month = date('M',strtotime($postDate));
-            $day = date('d',strtotime($postDate));
+            $postDate = strtotime($item->get_date('j F Y, g:i a'));
+            $date = date('M d, Y',$postDate);
+            $month = date('M',$postDate);
+            $day = date('d',$postDate);
             $node=array(
                 'id'=>$id,
                 'title'=>strval($title),
@@ -53,34 +61,32 @@ function render_block_purdue_news($attributes){
             );
             array_push($results, $node);
             ++$id;
-        }	 
-    }else{
-        if(!$invalidurl){
-            return '<div class="components-placeholder"><div class="notice notice-error">No item found</div></div>';
         }
     }
-    $output='<div class="news-feed">';
+    $id=$attributes['id']!=""?" id={$attributes['id']}":"";
+    $output='<div class="news-feed"'.$id.'>';
     $output.='<div class="container">';
     if($attributes['header']){
         $output.='<'.$attributes['headerLevel'].' class="feed-header">'.$attributes['header'].'</'.$attributes['headerLevel'].'>';
     }
+
     if(!empty($results)){
         if($attributes['type']=="withImage"){
             $output.='<div class="columns is-multiline feed-items">';
-            for($i=0;$i<3;$i++) {  
+            for($i=0;$i<3;$i++) {
                 $output.='<div class="column is-one-third-desktop is-one-third-tablet is-full-mobile"><div class="card feed-item">';
                 $output.='<a href="'.$results[$i]["link"].'" target="_blank" rel="noopener noreferrer">';
                 if($results[$i]["imgURL"]){
-                    $output.='<div class="card-bg-image image is-2by1" role="img" style="background-image: url('.$results[$i]["imgURL"].')" aria-label="'.$results[$i]["imgALT"].'"></div>';
+                    $output.='<div class="card-bg-image image is-16by9" role="img" style="background-image: url('.$results[$i]["imgURL"].')" aria-label="'.$results[$i]["imgALT"].'"></div>';
                 }
                 $output.='<div class="card-content">
                             <div class="media">
                                 <div class="media-content">
-                                    <p class="title is-4">'.$results[$i]["title"].'</p>
+                                    <'.get_next_heading_level($attributes['headerLevel']).' class="title is-4">'.$results[$i]["title"].'</'.get_next_heading_level($attributes['headerLevel']).'>
                                 </div>
                             </div>
                             <div class="read-more-button">
-                                <span>Read More</span>
+                                Read More <span aria-hidden="true"><i class="fas fa-chevron-right"></i></span>
                             </div>
                           </div>';
                 $output.='</a></div></div>';
@@ -88,7 +94,7 @@ function render_block_purdue_news($attributes){
             $output.='</div>';
             if($attributes['hasLink']){
                 $attributes['external']?$external="blank":$external="self";
-                $output.='<div class="read-more-button"><a href="'.$attributes['link'].'" target="_'.$external.'" rel="noopener noreferrer">'.$attributes['linkText'].'</a></div>';
+                $output.='<div class="read-more-button"><a class="purdue-blocks__button purdue-blocks__button--gold-light purdue-blocks__button--outline" href="'.$attributes['link'].'" target="_'.$external.'" rel="noopener noreferrer">'.$attributes['linkText'].'<span aria-hidden="true"><i class="fas fa-chevron-right"></i></span></a></div>';
             }
         }elseif($attributes['type']=="withoutImage"){
             $output.='<div class="feed-grid">';
@@ -96,7 +102,7 @@ function render_block_purdue_news($attributes){
                 $output.='<figure class="feed-image is-3by2"><img src="'.$attributes['imgUrl'].'" alt="'.$attributes['altText'].'"></figure>';
             }
             $output.='<div class="feed-items">';
-            for($i=0;$i<4;$i++) { 
+            for($i=0;$i<4;$i++) {
                 $output.='<div class="feed-item-noimage">';
                 $output.='<a class="meida feed-item-noimage" href="'.$results[$i]["link"].'" target="_blank" rel="noopener noreferrer">';
                 $output.='<div class="media-left">
@@ -105,8 +111,7 @@ function render_block_purdue_news($attributes){
                           </div>';
                 $output.='<div class="media-content">
                             <div class="content">
-                                <p class="title">'.$results[$i]["title"].'</p>
-                                <p class="desc">'.$results[$i]["text"].'</p>
+                                <'.get_next_heading_level($attributes['headerLevel']).' class="title is-4">'.$results[$i]["title"].'</'.get_next_heading_level($attributes['headerLevel']).'>
                             </div>
                           </div>';
                 $output.='</a></div>';
@@ -114,7 +119,7 @@ function render_block_purdue_news($attributes){
             $output.='</div>';
             if($attributes['hasLink']){
                 $attributes['external']?$external="blank":$external="self";
-                $output.='<a class="button" href="'.$attributes['link'].'" target="_'.$external.'" rel="noopener noreferrer">'.$attributes['linkText'].'</a>';
+                $output.='<a class="button purdue-blocks__button purdue-blocks__button--gold-light purdue-blocks__button--outline" href="'.$attributes['link'].'" target="_'.$external.'" rel="noopener noreferrer">'.$attributes['linkText'].'<span aria-hidden="true"><i class="fas fa-chevron-right"></i></span></a>';
             }
             $output.='</div></div>';
         }else{
@@ -129,12 +134,12 @@ function render_block_purdue_news($attributes){
                             <div class="media">
                                 <div class="media-content">
                                     <p class="subtitle">'.$result["date"].'</p>
-                                    <p class="title is-4">'.$result["title"].'</p>
+                                    <'.get_next_heading_level($attributes['headerLevel']).' class="title is-4">'.$result["title"].'</'.get_next_heading_level($attributes['headerLevel']).'>
                                 </div>
                             </div>
                             <div class="content-text">'.$result["text"].'</div>
                             <div class="read-more-button">
-                                <span>Read More</span>
+                                Read More <span aria-hidden="true"><i class="fas fa-chevron-right"></i></span>
                             </div>
                           </div>';
                 $output.='</a></div></div>';
@@ -191,9 +196,26 @@ function register_block_purdue_news() {
                 "type"=> "boolean",
                 "default"=> false,
             ),
+            "id" => array(
+                "type"=> "boostringlean",
+                "default"=> "",
+            ),
         ),
         'render_callback' => 'render_block_purdue_news',
     )
   );
 }
 add_action( 'init', 'register_block_purdue_news' );
+
+function get_next_heading_level($heading) {
+  if (preg_match('/^h([1-6])$/i', $heading, $matches)) {
+    $level = min((int) $matches[1] + 1, 6);
+    if ($level === 6) {
+      return 'p';
+    }
+    return 'h' . $level;
+  }
+
+  // Fallback if invalid heading supplied
+  return 'h2';
+}

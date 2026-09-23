@@ -92,12 +92,12 @@ if (cta_cards.length > 0) {
                   card_text_container.style.display = "none";
                   card_background_container.style.display = "none";
                   card_iframe_container.classList.remove("is-sr-only");
-                  
+
                   setTimeout(() => {
                     let iframe = document.getElementById(card_iframe_element.id);
                     iframe.setAttribute("tabindex", "0");
                   }, 100);
-                  
+
                   if (player) {
                     setTimeout(() => player.playVideo(), 500);
                   }
@@ -140,63 +140,86 @@ if (cta_cards.length > 0) {
 //Youtube in modal
 const yt_modal = document.querySelectorAll(".modal-youtube-video");
 if (yt_modal && yt_modal.length > 0) {
+
   yt_modal.forEach((youtube) => {
     const yt_modal_id = youtube.id;
     let video_Id = youtube.id;
+
     if (youtube.classList.contains("alert-video")) {
       video_Id = youtube.dataset.id;
     }
-    let checkYT = setInterval(function () {
-      if (YT && YT.loaded) {
-        let player = new YT.Player(yt_modal_id, {
-          height: "390",
-          width: "640",
-          videoId: video_Id,
-          playerVars: {
-            rel: 0,
-            html5: 1,
-          },
-          events: {
-            onReady: function (event) {
-              (
-                document.querySelectorAll(
-                  ".modal-close, .modal-card-head .delete, .modal-card-foot .button, .modal-background, .alert-page__link"
-                ) || []
-              ).forEach((close) => {
-                close.addEventListener("click", () => {
-                  player.pauseVideo();
-                });
-              });
-            },
-            onStateChange: function (event) {
-              if (
-                typeof event.target.getPlayerState === "function" &&
-                event.target.getPlayerState() === 1
-              ) {
-                pauseOtherVideos(players, yt_modal_id);
-              }
-              if (
-                typeof event.target.getPlayerState === "function" &&
-                event.target.getPlayerState() === 0
-              ) {
-                const activeModal = document.querySelector(".modal.is-active");
 
-                if (activeModal) {
-                  activeModal.classList.remove("is-active");
-                  layover.classList.remove("no-scroll-page");
-                }
-              }
+    const modal = document.querySelector(`[data-target="iframe-${yt_modal_id}"]`);
+
+    if (modal) {
+      modal.addEventListener("click", (event) => {
+        initializeYTPlayer()
+      });
+      modal.addEventListener("keydown", (event) => {
+        if (event.key === "Enter" || event.key === " ") {
+          event.preventDefault();
+          initializeYTPlayer()
+        }
+      });
+    }
+
+    function initializeYTPlayer() {
+      let checkYT = setInterval(function () {
+        if (YT && YT.loaded) {
+          let player = new YT.Player(yt_modal_id, {
+            height: "390",
+            width: "640",
+            videoId: video_Id,
+            playerVars: {
+              rel: 0,
+              html5: 1,
             },
-          },
-        });
-        players.push({
-          id: yt_modal_id,
-          player: player,
-        });
-        clearInterval(checkYT);
-      }
-    }, 1000);
-    checkYT;
+            events: {
+              onReady: function (event) {
+                (
+                  document.querySelectorAll(
+                    ".modal-close, .modal-card-head .delete, .modal-card-foot .button, .modal-background, .alert-page__link"
+                  ) || []
+                ).forEach((close) => {
+                  close.addEventListener("click", () => {
+                    player.pauseVideo();
+                  });
+                });
+              },
+              onStateChange: function (event) {
+                if (
+                  typeof event.target.getPlayerState === "function" &&
+                  event.target.getPlayerState() === 1
+                ) {
+                  pauseOtherVideos(players, yt_modal_id);
+                }
+                if (
+                  typeof event.target.getPlayerState === "function" &&
+                  event.target.getPlayerState() === 0
+                ) {
+                  const activeModal = document.querySelector(".modal.is-active");
+
+                  if (activeModal) {
+                    activeModal.classList.remove("is-active");
+                    layover.classList.remove("no-scroll-page");
+                  }
+                }
+              },
+            },
+          });
+
+          players.push({
+            id: yt_modal_id,
+            player: player,
+          });
+
+          clearInterval(checkYT);
+        }
+      });
+      checkYT;
+    }
+
+
   });
 }
 //youtube lite

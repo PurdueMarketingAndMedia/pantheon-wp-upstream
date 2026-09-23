@@ -26,7 +26,7 @@ const {
   ToolbarButton,
   KeyboardShortcuts,
 } = wp.components;
-const { InspectorControls, MediaUploadCheck, MediaUpload, InnerBlocks, RichText,BlockControls } = wp.blockEditor;
+const { InspectorControls, MediaUploadCheck, MediaUpload, InnerBlocks, RichText,BlockControls, useBlockProps } = wp.blockEditor;
 
 /**
  * Register: aa Gutenberg Block.
@@ -72,10 +72,12 @@ registerBlockType("purdue-blocks/purdue-button", {
     external: { type: 'boolean', default: false },
     fancyColor: { type: "string", default: "black"  },
     height: { type: "string", default: "auto" },
+    isDownload: { type: 'boolean', default: false },
   },
 
   supports: {
     className: false,
+    anchor: true,
   },
 
   // Block description in side panel
@@ -214,6 +216,16 @@ registerBlockType("purdue-blocks/purdue-button", {
                 }
               />
             </PanelRow> : '' }
+            { props.attributes.hasLink && props.attributes.fontStyle!=="fancy"?
+            <PanelRow>
+              <CheckboxControl
+                label="Is this a download button?"
+                checked={ props.attributes.isDownload }
+                onChange={ () =>
+                  props.setAttributes( { isDownload: ! props.attributes.isDownload } )
+                }
+              />
+            </PanelRow> : '' }
           </PanelBody>          
       </InspectorControls>,
       props.attributes.fontStyle==="fancy"?
@@ -226,7 +238,7 @@ registerBlockType("purdue-blocks/purdue-button", {
       ${props.attributes.height==='full'?' purdue-blocks__button--height':''}
       `}>          
       <RichText
-        tagname="span"
+        tagName="span"
         value={ props.attributes.buttonText }
         className={ 'purdue-blocks__button__text' }
         onChange={ ( text ) => {
@@ -251,7 +263,7 @@ registerBlockType("purdue-blocks/purdue-button", {
         `}>
         <span class="shrink-padding"></span>             
         <RichText
-          tagname="span"
+          tagName="span"
           value={ props.attributes.buttonText }
           className={ 'purdue-blocks__button__text' }
           onChange={ ( text ) => {
@@ -279,10 +291,11 @@ registerBlockType("purdue-blocks/purdue-button", {
    * @returns {Mixed} JSX Frontend HTML.
    */
   save: (props) => {
+    const blockProps = useBlockProps.save();
     const returned = (
       props.attributes.hasLink&&props.attributes.buttonURL?
       props.attributes.fontStyle==="fancy"?
-      <a className={`purdue-blocks__button purdue-blocks__button--fancy
+      <a {...blockProps} className={`purdue-blocks__button purdue-blocks__button--fancy
       ${props.attributes.fancyColor==='black'?' purdue-blocks__button--fancy-black':''}
       ${props.attributes.fancyColor==='white'?' purdue-blocks__button--fancy-white':''}
       ${props.attributes.width==='full'?' purdue-blocks__button--full':''}
@@ -300,7 +313,7 @@ registerBlockType("purdue-blocks/purdue-button", {
       />
       <span className={ 'purdue-blocks__button__icon' }><i class="fas fa-angle-right"></i></span>  
     </a>:
-        <a role="link" className={`purdue-blocks__button${props.attributes.height==='full'?' purdue-blocks__button--height':''}${props.attributes.backgroundColor==='goldLignt'?' purdue-blocks__button--gold-light':''}${props.attributes.backgroundColor==='goldDark'?' purdue-blocks__button--gold-dark':''}${props.attributes.backgroundColor==='opaque'?' purdue-blocks__button--opaque':''}${props.attributes.buttonStyle==='fill'?'':' purdue-blocks__button--outline'}${props.attributes.width==='full'?' purdue-blocks__button--full':''}${props.attributes.width==='fullMobile'?' purdue-blocks__button--full-mobile':''}${props.attributes.fontStyle==='narrow'?' purdue-blocks__button--narrow':''}`}
+        <a {...blockProps} role="link" className={`purdue-blocks__button${props.attributes.height==='full'?' purdue-blocks__button--height':''}${props.attributes.backgroundColor==='goldLignt'?' purdue-blocks__button--gold-light':''}${props.attributes.backgroundColor==='goldDark'?' purdue-blocks__button--gold-dark':''}${props.attributes.backgroundColor==='opaque'?' purdue-blocks__button--opaque':''}${props.attributes.buttonStyle==='fill'?'':' purdue-blocks__button--outline'}${props.attributes.width==='full'?' purdue-blocks__button--full':''}${props.attributes.width==='fullMobile'?' purdue-blocks__button--full-mobile':''}${props.attributes.fontStyle==='narrow'?' purdue-blocks__button--narrow':''}`}
         href={props.attributes.buttonURL}
         target={ props.attributes.external ? '_blank' : '_self' }
         rel="noopener noreferrer">
@@ -312,7 +325,7 @@ registerBlockType("purdue-blocks/purdue-button", {
           />
           <span class="shrink-padding"></span>
         </a>:
-        <div role="button" className={`purdue-blocks__button${props.attributes.height==='full'?' purdue-blocks__button--height':''}${props.attributes.backgroundColor==='goldLignt'?' purdue-blocks__button--gold-light':''}${props.attributes.backgroundColor==='goldDark'?' purdue-blocks__button--gold-dark':''}${props.attributes.backgroundColor==='opaque'?' purdue-blocks__button--opaque':''}${props.attributes.buttonStyle==='fill'?'':' purdue-blocks__button--outline'}${props.attributes.width==='full'?' purdue-blocks__button--full':''}${props.attributes.width==='fullMobile'?' purdue-blocks__button--full-mobile':''}${props.attributes.fontStyle==='narrow'?' purdue-blocks__button--narrow':''}`}>      
+        <div {...blockProps} role="button" className={`purdue-blocks__button${props.attributes.height==='full'?' purdue-blocks__button--height':''}${props.attributes.backgroundColor==='goldLignt'?' purdue-blocks__button--gold-light':''}${props.attributes.backgroundColor==='goldDark'?' purdue-blocks__button--gold-dark':''}${props.attributes.backgroundColor==='opaque'?' purdue-blocks__button--opaque':''}${props.attributes.buttonStyle==='fill'?'':' purdue-blocks__button--outline'}${props.attributes.width==='full'?' purdue-blocks__button--full':''}${props.attributes.width==='fullMobile'?' purdue-blocks__button--full-mobile':''}${props.attributes.fontStyle==='narrow'?' purdue-blocks__button--narrow':''}`}>      
           <span class="shrink-padding"></span>
           <RichText.Content
             className={ 'purdue-blocks__button__text' }

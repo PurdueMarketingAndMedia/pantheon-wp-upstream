@@ -1,6 +1,6 @@
 {
   "name": "purdue-wp-theme",
-  "version": "1.6.63",
+  "version": "1.7.1",
   "description": "Purdue Wordpress Theme",
   "main": "index.js",
   "scripts": {
@@ -27,6 +27,7 @@
   },
   "dependencies": {
     "@babel/polyfill": "^7.12.1",
+    "@justpie/focustrap": "^1.1.0",
     "bulma": "^0.9.4",
     "clean-webpack-plugin": "^3.0.0",
     "core-js": "^3.7.0",

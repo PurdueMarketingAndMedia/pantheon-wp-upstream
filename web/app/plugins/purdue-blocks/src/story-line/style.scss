@@ -18,7 +18,7 @@
   &.animate{
     &:after{
       transform:scaleY(1);
-      transition: 0.4s ease-out;
+      transition: 0.3s ease-out;
     }
   }
   &.no-animate{
@@ -96,8 +96,10 @@
       }
     }
   }
-  .columns{
-    margin-top:0 !important;
+  .container{
+    @include mobile{
+      overflow: hidden;
+    }
   }
   .columns-reversed{
     flex-direction: row-reverse;
@@ -106,23 +108,26 @@
     }
     .column{
       .image-container{
-        padding:0 0 0 0.75rem;
+        padding:0 0 0 3.5vw;
+        @include touch{
+          padding:0 0 0 1rem;
+        }
         @include mobile{
           padding-left:0;
         }
       }
       .content-container{
-        padding:0 0.75rem 0 0;
+        padding:0 3.5vw 0 0;
+        @include touch{
+          padding:0 1rem 0 0;
+        }
         @include mobile{
-          padding:2.5rem $side-padding-mobile;
+          padding:1.125rem $side-padding-mobile 2.5rem;
         }
       }
     }
   }
   .column{
-    @include mobile{
-      padding-top:0;
-    }
     &.column-align-bottom{
       padding-top:215px;
       @include mobile{
@@ -139,71 +144,76 @@
     }
   }
   .image-container{
-    padding:0 0.75rem 0 0;
+    padding:0 3.5vw 0 0;
+    position: relative;
+    display: flex;
+    flex-direction: row;
+    align-items: center;
+    height: 100%;
     img{
       width:100%;
       display:block;
     }
+    @include touch{
+      padding-right:1rem;
+    }
     @include mobile{
       padding-right:0;
     }
+    .iframe-container{
+      padding-top: 56.25%;
+      position: relative;
+      flex: 1;
+    }
+    iframe{
+      border: 0;
+      position: absolute;
+      top: 0;
+      left: 0;
+      width: 100%;
+      height: 100%;
+    }
   }
   .content-container{
-    padding:0 0 0 0.75rem;
+    padding:0 0 0 3.5vw;
     width:100%;
+    @include touch{
+      padding-left:1rem;
+    }
     @include mobile{
-      padding:2.5rem $side-padding-mobile;
+      padding:1.125rem $side-padding-mobile 2.5rem;
     }
     .story-title{
-      font-family:$united-sans !important;
-      margin:0 0 1.875rem 0 !important;
-      font-size:2rem !important;
-      line-height:1.1875 !important;
-      font-weight:700 !important;
       color:$black !important;
-      @include mobile{
-        font-size:1.875rem !important;
-      }
+      margin-bottom: 1.25rem;
     }
     p{
-      color:$steel-gray;
+      color:$black;
       &:last-child{
         margin-bottom:0;
       }
+      &+.purdue-blocks__button{
+        margin-top:1rem;
+      }
     }
     .read-more-button{
-      margin-top:1.875rem;
+      padding:0.75rem 1.5rem;
       color:$black;
-      font-family:$united-sans;
-      font-size:1.125rem;
-      font-weight: 700; 
-      display:flex;
-      align-items: center;
+      font-family:$acumin-pro;
+      font-size:1rem;
+      font-weight: 400; 
+      line-height:1.5;
+      background: $boiler-gold !important;
+      border: 2px solid $black;
+      margin-top:1rem;
+      display:inline-block;
       text-decoration:none;
       &:hover{
-        .read-more-button-icon{
-          box-shadow: inset 200px 0 0 0 $boiler-gold;
-        }
+        background: $black !important;
+        color:$boiler-gold;
       }
       &-icon{
-        display:inline-block;
-        margin-left:10px;
-        border:solid 1px $aged-gold;
-        border-radius: 50%;
-        width:3rem;
-        height:3rem;
-        position:relative;
-        box-shadow: inset 0 0 0 0 $boiler-gold;
-        transition: ease-out 0.4s;
-        &:after{
-          font-family: "Font Awesome 5 Free"; 
-          content: "\f105";
-          top:50%;
-          left: 50%;
-          transform: translateY(-50%) translateX(-50%);
-          font-size: 1.8rem;
-          position: absolute;
-        }
+        display:none;
       }
     }
   }
@@ -227,15 +237,16 @@
         color:$primary-background-gray;
       }
       .read-more-button{
-        color:$white;
+        background: $boiler-gold !important;
+        border: 2px solid $boiler-gold;
+        color:$black;
+        margin-top:1rem;
+        display:inline-block;
+        text-decoration:none;
         &:hover{
-          .read-more-button-icon{
-            color:$black;
-          }
-        }
-        &-icon{
-          border:solid 1px $boiler-gold;
-          color:$white;
+          background: $white !important;
+          border: 2px solid $white;
+          color:$aged-gold;
         }
       }
     }
@@ -252,8 +263,13 @@
         color:$primary-background-gray;
       }
       .read-more-button{
-        color:$white;
+        color:$black;
+        background-color:$boiler-gold;
+        border:2px solid $boiler-gold; 
         &:hover{
+          background: $white !important;
+          border: 2px solid $white;
+          color:$aged-gold;
           .read-more-button-icon{
             color:$black;
           }

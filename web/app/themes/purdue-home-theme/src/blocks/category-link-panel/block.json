@@ -79,6 +79,21 @@
 			"type": "string",
 			"default": ""
 		},
+		"ctas": {
+			"type": "array",
+			"default": [],
+			"items": {
+				"type": "object",
+				"properties": {
+					"id":          { "type": "string" },
+					"heading":     { "type": "string" },
+					"text":        { "type": "string" },
+					"buttonLabel": { "type": "string" },
+					"buttonURL":   { "type": "string" },
+					"buttonColor": { "type": "string" }
+				}
+			}
+		},
 		"id": {
 			"type": "string",
 			"default": ""

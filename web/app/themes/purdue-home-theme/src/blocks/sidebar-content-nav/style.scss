@@ -35,6 +35,46 @@
     max-height: none;
     overflow: visible;
     padding-right: 0;
+
+    // Below the tablet breakpoint the page-layout columns stack, so the
+    // sidebar lands flush against the bottom of the main content column with
+    // no gutter between them and the nav reads as a continuation of the
+    // article. A rule plus generous space above it marks the break. From
+    // tablet up the sidebar is a real 25% column (content-block/style.scss
+    // pins flex-basis there), so it needs none of this.
+    margin-top: 3rem;
+    padding-top: 2rem;
+    // 2px in $steam-gray, deliberately heavier than the 1px #d9d9d9 hairlines
+    // used *inside* the nav (the L2 rails and the filter input border). A
+    // section boundary that reads at the same weight as the component's own
+    // dividers does not register as a boundary at all.
+    border-top: 2px solid $steam-gray;
+  }
+
+  // ─── Section title ────────────────────────────────────────────────────────
+  // Mobile only. On desktop the nav sits beside the content it belongs to, so
+  // the section is already obvious; once the columns stack, the nav lands far
+  // below that content and needs its own label. Text comes from the menu name
+  // (see scn_section_label() in render.php).
+
+  .scn-section-title {
+    display: none;
+
+    @include mobile {
+      display: block;
+      margin: 0 0 1.25rem;
+      font-family: $united-sans-condensed;
+      font-size: 1rem;
+      font-weight: 700;
+      line-height: 1.2;
+      text-transform: uppercase;
+      letter-spacing: 0.08em;
+      // $cool-gray, not $steam-gray: steam gray is the rule colour above, and
+      // at 1.84:1 on white it is unreadable as text. $cool-gray keeps the paler
+      // look while holding 4.8:1, which clears WCAG AA for normal text.
+      color: $cool-gray;
+      text-wrap: pretty;
+    }
   }
 
   // ─── Filter bar ───────────────────────────────────────────────────────────
@@ -49,8 +89,13 @@
     padding-bottom: 0.75rem;
     margin-bottom: 0.75rem;
 
+    // `relative`, not `static` — the block doesn't scroll on mobile so there's
+    // nothing to stick to, but .scn-filter__icon is absolutely positioned
+    // against this box. Going fully static hands the icon to whatever
+    // positioned ancestor is up the tree (often the initial containing block),
+    // which drops the magnifier somewhere in the middle of the nav.
     @include mobile {
-      position: static;
+      position: relative;
     }
   }
 
@@ -189,13 +234,31 @@
   .scn-nav__trigger--l1 {
     @extend %scn-l1-base;
 
+    // Tighter than the %scn-l1-base 0.75rem: the trigger carries the +/- icon,
+    // so it needs less of a gap than the plain L1 link. Folded in from the
+    // site's Additional CSS, which was overriding the base value here.
+    gap: 0.5rem;
+
     // Long labels wrap within the row; the +/- icon (flex-shrink:0 via .scn-nav__icon)
-    // stays pinned to the right instead of dropping to its own line.
-    .scn-nav__label { flex: 1 1 0; min-width: 0; }
+    // stays pinned to the right instead of dropping to its own line. The label
+    // sizes to its content and shrinks rather than growing (`0 1 auto`, not
+    // `1 1 0`) — `justify-content: space-between` on the row is what keeps the
+    // icon right. Also folded in from the Additional CSS override.
+    .scn-nav__label { flex: 0 1 auto; min-width: 0; text-align: left; }
   }
 
   // Highlight the toggle when its section's overview page is the current page.
   .scn-nav__item--l1.is-active > .scn-nav__trigger--l1 {
+    color: $aged-gold;
+  }
+
+  // STOPGAP — remove once render.php marks the current page's ancestor L1 with
+  // .is-active itself; the rule above then covers this case.
+  // Keeps the active L1 section label gold on child pages (FAQ, Guidelines, …),
+  // not just on the section's own landing page. Keyed on the real current-page
+  // marker so manually expanding a different section never mis-colors it.
+  // Folded in verbatim from the site's Additional CSS.
+  .scn-nav__item--l1:has([aria-current="page"]) > .scn-nav__trigger--l1 {
     color: $aged-gold;
   }
 

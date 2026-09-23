@@ -313,7 +313,7 @@ function updateTabsFromHash(hash) {
 		const targetDataName = hash.substring(1);
 		//const button = document.getElementById(targetDataName);
 		const targetPanel = document.querySelector(`.purdue-home-tabs-horizontal__panel[data-name="${targetDataName}"]`);
-		
+
 		if (targetPanel) {
 			const container = targetPanel.closest('.purdue-home-tabs-horizontal');
 			const allPanels = container.querySelectorAll('.purdue-home-tabs-horizontal__panel');
@@ -339,6 +339,7 @@ function updateTabsFromHash(hash) {
 
 			targetPanel.classList.add('active');
 			targetPanel.setAttribute('aria-selected', 'true');
+			targetPanel.inert = false;
 
 			// find the parent with class "purdue-home-tabs-horizontal" and scroll to it
 			let parentElement = targetPanel;
@@ -404,6 +405,10 @@ window.onload = function () {
 };
 
 window.addEventListener("popstate", function () {
+	updateTabsFromHash(location.hash);
+});
+
+window.addEventListener("hashchange", function () {
 	updateTabsFromHash(location.hash);
 });
 

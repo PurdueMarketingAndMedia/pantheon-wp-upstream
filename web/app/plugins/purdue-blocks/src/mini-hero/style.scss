@@ -73,20 +73,12 @@
       text-align:center;
     }
 
-    .title {
-      font-family: $united-sans;
-      font-size: 2.5rem;
-      font-weight: 700;
-      line-height: 1.125;
+    h1.title {
       max-width: 100%;
-      margin-bottom:1.5rem;
+      margin-bottom:1.25rem !important;
       color:$white;
       &:last-child{
-        margin-bottom:0;
-      }
-      @include mobile{
-        font-size: 2.1875rem;
-        margin-bottom:1.875rem;
+        margin-bottom:0 !important;
       }
     }
 
@@ -94,7 +86,28 @@
       font-size: 1.125rem;
       font-family:$acumin-pro;
       line-height: 1.875;
-      margin-bottom:0;
+      margin-bottom: 0.5rem !important;
+    }
+
+    .link {
+      text-decoration: none;
+      position: relative;
+      display: flex;
+      flex-direction: row;
+      align-items: center;
+      justify-content: center;
+
+      &:after {
+        content: "\f138";
+        font-family: "Font Awesome 6 Free";
+        margin-left: 1rem;
+      }
+      &.has-bg-light {
+        
+      }
+      &.has-bg-dark {
+        color: $boiler-gold;
+      }
     }
 
     @include mobile{

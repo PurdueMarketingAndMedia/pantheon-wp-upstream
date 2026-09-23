@@ -4,6 +4,7 @@
 //  Import CSS.
 // import './editor.scss';
 // import './style.scss';
+import dep from './dep';
 
 const { __ } = wp.i18n; // Import __() from wp.i18n
 const { registerBlockType } = wp.blocks; // Import registerBlockType() from wp.blocks
@@ -23,6 +24,7 @@ const {
   MediaUploadCheck,
   MediaUpload,
   InnerBlocks,
+  useBlockProps
 } = wp.blockEditor;
 
 /**
@@ -70,15 +72,18 @@ registerBlockType("purdue-blocks/video-hero", {
     imgUrl: { type: "string", default: "" },
     altTexti: { type: "string", default: "" },
     altTextv: { type: "string", default: "" },
+    images: { type: 'array', default: [] },
+    currentImage: { type: 'number', default: 1},
   },
 
   supports: {
     className: false,
+    anchor: true,
   },
 
   // Block description in side panel
   description: __(
-    "Create a hero banner that will display a background video."
+    "Create a hero banner that will display a background image, video or carousel."
   ),
 
   edit: (props) => {
@@ -93,11 +98,12 @@ registerBlockType("purdue-blocks/video-hero", {
           <PanelRow>
           <RadioControl
               label="Type of the background"
-              help="If you want to use an image as the background of this block, select image instead of video."
+              help="If you want to use one single image as the background of this block, select Image; if you want to use carousel as the background, select Carousel; otherwise, select Video."
               selected={ props.attributes.type }
               options={ [
                 { label: 'Video', value: 'video' },
                 { label: 'Image', value: 'image' },
+                { label: 'Carousel', value: 'carousel' },
               ] }
               onChange={ ( option ) => {
                 props.setAttributes( { type: option } )
@@ -113,7 +119,7 @@ registerBlockType("purdue-blocks/video-hero", {
           { props.attributes.type ==="video"?
           <PanelRow>
             <MediaUploadCheck>
-              <MediaUpload 
+              <MediaUpload
                 allowedTypes={['image']}
                 onSelect={(media) => {
                   props.setAttributes({ posterUrl: media.url,
@@ -141,6 +147,7 @@ registerBlockType("purdue-blocks/video-hero", {
               />
             </MediaUploadCheck>
           </PanelRow>:""}
+          {props.attributes.type !=="carousel"?
           <PanelRow>
             <TextareaControl
               label="Hero Image Alt Text"
@@ -148,7 +155,8 @@ registerBlockType("purdue-blocks/video-hero", {
               value={ props.attributes.type ==="image"?props.attributes.altTexti:props.attributes.altTextv }
               onChange={ ( altText ) => props.attributes.type ==="image"?props.setAttributes( { altTexti:altText }):props.setAttributes( { altTextv:altText } ) }
             />
-          </PanelRow>
+          </PanelRow>:""
+          }
           <PanelRow>
             <TextControl
               label="CTA Link URL"
@@ -170,75 +178,163 @@ registerBlockType("purdue-blocks/video-hero", {
         </PanelBody>
       </InspectorControls>,
 
-      <div className={`video-hero-editor`}>
-      <MediaUploadCheck>
-        <MediaUpload
-          onSelect={(media) => {
-            if(props.attributes.type ==="video"){
-              props.setAttributes({ videoUrl: "" });
-              props.setAttributes({ videoUrl: media.url });
-            }else{
-              props.setAttributes( {
-                imgUrl: media.url,
-                altTexti:
-                  props.attributes.altTexti !== '' ?
-                    props.attributes.altTexti :
-                    media.alt,
-              } );
-            }
-          }}
-          render={ ( { open } ) => {
-            return <div class="video-hero--background-image"                   
-                    role="img"
-                    style={{ backgroundImage: `url(${props.attributes.imgUrl})` }}
-                    aria-label={props.attributes.altText}>
-              {props.attributes.type==="video"&&props.attributes.videoUrl !== "" ? (
-                    <video className="video-hero-editor--video" muted="">
-                      <source src={props.attributes.videoUrl} type="video/mp4" />
-                    </video>
-                  ) : ""}
-              <div class="buttons-container">
-                    <button onClick={open}>
-                      {props.attributes.type==="video"?
-                      (props.attributes.videoUrl !== ""
-                        ? "Select a new video"
-                        : "Select a video"):(
-                          props.attributes.imgUrl !== ""
-                        ? "Select a new image"
-                        : "Select an image"
-                        )}
-                    </button>
-                  </div>
-               <div className="video-hero-editor--overlay"></div>                  
-                <div className={`video-hero-editor--content`}>
-                  <RichText
-                    tagname="h1"
-                    value={props.attributes.title}
-                    className={"title"}
-                    onChange={(text) => {
-                      props.setAttributes({ title: text });
-                    }}
-                    placeholder="Add Title"
-                    keepPlaceholderOnFocus={true}
-                  ></RichText>
-                  <RichText
-                    tagname="span"
-                    value={ props.attributes.buttonText }
-                    className={ 'cta-button' }
-                    onChange={ ( text ) => {
-                      props.setAttributes( { buttonText: text } )
-                    } }
-                    placeholder="Button Text"
-                    keepPlaceholderOnFocus={ true }
-                    allowedFormats={ [] }
-                  >
-                  </RichText> 
+      <div className={`video-hero-editor`}>{
+        props.attributes.type ==="carousel"?
+        <MediaUploadCheck>
+          <MediaUpload
+            addToGallery={true}
+            multiple={true}
+            gallery={true}
+            onSelect={(imgs) => {
+              props.setAttributes( { images: imgs } )
+            }}
+            render={ ( { open } ) => {
+
+              let images =[...props.attributes.images]
+              let current=parseInt(props.attributes.currentImage)
+              let url=images.length>0?images[current-1].url:""
+              let alt=images.length>0?images[current-1].alt:""
+              return <div class="video-hero--background-image"
+                      role="img"
+                      style={{ backgroundImage: `url(${url})` }}
+                      aria-label={alt}>
+                <div class="buttons-container">
+                      <button onClick={open}>
+                        {
+                          props.attributes.images.length === 0
+                          ? "Select images"
+                          : "Select new images"
+                        }
+                      </button>
                 </div>
-            </div>
-          } }
-        />
-        </MediaUploadCheck>
-        
+                {props.attributes.images.length>1?
+                <div className="video-hero__carousel__arrow-wrapper">
+                    <button className="video-hero--carousel__arrow video-hero--carousel__arrow-left"
+                    onClick={()=>{
+                      if(props.attributes.currentImage>1){
+                        props.setAttributes({ currentImage: props.attributes.currentImage-1 });
+                      }else{
+                        props.setAttributes({ currentImage: props.attributes.images.length });
+                      }
+                    }}
+                    >
+                      <i class="fas fa-chevron-left"></i>
+                    </button>
+                    <span  className="video-hero--carousel__current" role="status">{props.attributes.currentImage}</span>
+                    <span  className="video-hero--carousel__total">/{props.attributes.images.length}</span>
+                    <button className="video-hero--carousel__arrow video-hero--carousel__arrow-right"
+                      onClick={()=>{
+                        if(props.attributes.currentImage<props.attributes.images.length){
+                          props.setAttributes({ currentImage: props.attributes.currentImage+1 });
+                        }else{
+                          props.setAttributes({ currentImage: 1 });
+                        }
+                      }}
+                    >
+                      <i class="fas fa-chevron-right"></i>
+                    </button>
+                </div>:""}
+                <div className="video-hero-editor--overlay"></div>
+                  <div className={`video-hero-editor--content`}>
+                    <RichText
+                      tagname="h1"
+                      value={props.attributes.title}
+                      className={"title"}
+                      onChange={(text) => {
+                        props.setAttributes({ title: text });
+                      }}
+                      placeholder="Add Title"
+                      keepPlaceholderOnFocus={true}
+                    ></RichText>
+                    <RichText
+                      tagname="span"
+                      value={ props.attributes.buttonText }
+                      className={ 'cta-button' }
+                      onChange={ ( text ) => {
+                        props.setAttributes( { buttonText: text } )
+                      } }
+                      placeholder="Button Text"
+                      keepPlaceholderOnFocus={ true }
+                      allowedFormats={ [] }
+                    >
+                    </RichText>
+                  </div>
+              </div>
+            } }
+          />
+        </MediaUploadCheck>:""}
+        { props.attributes.type === "image" || props.attributes.type === "video"?
+        <MediaUploadCheck>
+          <MediaUpload
+            multiple={false}
+            gallery={false}
+            onSelect={(media) => {
+              if(props.attributes.type ==="video"){
+                props.setAttributes({ videoUrl: "" });
+                props.setAttributes({ videoUrl: media.url });
+              }else{
+                props.setAttributes( {
+                  imgUrl: media.url,
+                  altTexti:
+                    props.attributes.altTexti !== '' ?
+                      props.attributes.altTexti :
+                      media.alt,
+                } );
+              }
+            }}
+            render={ ( { open } ) => {
+              return <div class="video-hero--background-image"
+                      role="img"
+                      style={{ backgroundImage: `url(${props.attributes.imgUrl})` }}
+                      aria-label={props.attributes.altText}>
+                {props.attributes.type==="video"&&props.attributes.videoUrl !== "" ? (
+                      <video className="video-hero-editor--video" muted="">
+                        <source src={props.attributes.videoUrl} type="video/mp4" />
+                      </video>
+                    ) : ""}
+                <div class="buttons-container">
+                      <button onClick={open}>
+                        {props.attributes.type==="video"?
+                        (props.attributes.videoUrl !== ""
+                          ? "Select a new video"
+                          : "Select a video"):(
+                            props.attributes.imgUrl !== ""
+                          ? "Select a new image"
+                          : "Select an image"
+                          )}
+                      </button>
+                    </div>
+                <div className="video-hero-editor--overlay"></div>
+                  <div className={`video-hero-editor--content`}>
+                    <RichText
+                      tagname="h1"
+                      value={props.attributes.title}
+                      className={"title"}
+                      onChange={(text) => {
+                        props.setAttributes({ title: text });
+                      }}
+                      placeholder="Add Title"
+                      keepPlaceholderOnFocus={true}
+                    ></RichText>
+                    <RichText
+                      tagname="span"
+                      value={ props.attributes.buttonText }
+                      className={ 'cta-button' }
+                      onChange={ ( text ) => {
+                        props.setAttributes( { buttonText: text } )
+                      } }
+                      placeholder="Button Text"
+                      keepPlaceholderOnFocus={ true }
+                      allowedFormats={ [] }
+                    >
+                    </RichText>
+                  </div>
+              </div>
+            } }
+          />
+        </MediaUploadCheck>:""
+      }
+
       </div>,
     ];
   },
@@ -255,8 +351,65 @@ registerBlockType("purdue-blocks/video-hero", {
    * @returns {Mixed} JSX Frontend HTML.
    */
   save: (props) => {
+    const blockProps = useBlockProps.save();
     const returned = (
-      <div className={`video-hero video-hero--background-image`} 
+      props.attributes.type==="carousel"?
+      <div {...blockProps} className={`video-hero video-hero--carousel`}>
+        <div className={`video-hero--carousel__wrapper`}>
+        {
+          props.attributes.images.length>0?props.attributes.images.map((img)=>{
+            return <div className={`video-hero--carousel__image`}
+                    style={{backgroundImage: `url(${img.url})`}}
+                    aria-label={img.alt}>
+                  </div>
+          }):""
+        }
+        </div>
+        {props.attributes.images.length>1?
+        <div class="video-hero--control">
+          <button class="video-hero--pause-button">
+            <span class="sr-only">Pause
+            </span>
+            <span>
+              <i class="fas fa-pause-circle" aria-hidden="true"></i>
+            </span>
+          </button>
+          <button class="video-hero--play-button hide">
+            <span class="sr-only">Play
+            </span>
+            <span>
+              <i class="fas fa-play-circle" aria-hidden="true"></i>
+            </span>
+          </button>
+        </div>:""}
+        {props.attributes.images.length>1?
+          <div className="video-hero--carousel__arrow-wrapper">
+              <button className="video-hero--carousel__arrow video-hero--carousel__arrow-left" aria-label="Previous Slide">
+                <i class="fas fa-chevron-left"></i>
+              </button>
+              <span  className="video-hero--carousel__current" role="status">1</span>
+              <span  className="video-hero--carousel__total">/{props.attributes.images.length}</span>
+              <button className="video-hero--carousel__arrow video-hero--carousel__arrow-right" aria-label="Next Slide">
+                <i class="fas fa-chevron-right"></i>
+              </button>
+          </div>:""}
+        <div className="video-hero--content">
+          <RichText.Content
+            className={"title"}
+            tagName="h1"
+            value={props.attributes.title}
+          />
+          {props.attributes.buttonURL||props.attributes.buttonText?
+          <a href={props.attributes.buttonURL} target={ props.attributes.external ? '_blank' : '_self' } rel="noopener noreferrer">
+            <RichText.Content
+              className={"cta-button"}
+              tagName="span"
+              value={props.attributes.buttonText}
+            />
+          </a>:""}
+        </div>
+      </div>:
+      <div {...blockProps} className={`video-hero video-hero--background-image`}
       style={{backgroundImage: `url(${props.attributes.type==="video"?props.attributes.posterUrl:props.attributes.imgUrl})`}}
       aria-label={props.attributes.type==="video"?props.attributes.altTextv:props.attributes.altTexti}>
         {props.attributes.type==="video"?
@@ -285,17 +438,19 @@ registerBlockType("purdue-blocks/video-hero", {
             tagName="h1"
             value={props.attributes.title}
           />
+          {props.attributes.buttonURL||props.attributes.buttonText?
           <a href={props.attributes.buttonURL} target={ props.attributes.external ? '_blank' : '_self' } rel="noopener noreferrer">
             <RichText.Content
               className={"cta-button"}
               tagName="span"
               value={props.attributes.buttonText}
             />
-          </a>
+          </a>:""}
         </div>
       </div>
     );
 
     return returned;
   },
+  deprecated: dep
 });

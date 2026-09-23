@@ -5,12 +5,12 @@
  */
 
  .pu-cta-banner {
-   padding:1.71875rem $side-padding-desktop;
+   padding:2.125rem $side-padding-desktop;
     @include touch{
-      padding:2.8125rem $side-padding-tablet;
+      padding:1.25rem $side-padding-tablet;
     }
     @include mobile{
-      padding:2.8125rem $side-padding-mobile;
+      padding:1.25rem $side-padding-mobile;
     }
   .container{
     display:flex;
@@ -39,7 +39,7 @@
       text-decoration:underline;
       text-transform:capitalize;
       font-family:$acumin-pro;
-      font-size:1.875rem;
+      font-size:1.875rem !important;
       font-weight:600;
       font-style:italic;
       line-height:2.5rem;
@@ -57,50 +57,43 @@
     background-color: $boiler-gold;
     .container{
       align-items:center;
-      justify-content: space-between;
-      @include touch{
-        justify-content: center;
-      }
+      justify-content: center;
     }
     &__desc{
-      font-family: $united-sans-extended;
-      font-size:1.375rem;
-      font-weight:700;
-      line-height:2.5rem;
-      text-transform:uppercase;
+      font-family: $united-sans;
+      font-size:2.25rem !important;
+      font-weight:400;
+      line-height:1.3 !important;
       margin-bottom:0 !important;
-      margin-right:2rem;
+      margin-right:2.5rem;
       letter-spacing: 0.9px;
+      text-transform: uppercase;
       @include touch{
-        font-size:1.125rem;
-        line-height:2.1875rem;
+        font-size:1.75rem !important;
         letter-spacing: 0.9px;
         text-align: center;
         margin-right:0;
       }
     }
     &__button {
-      font-family: $united-sans;
-      font-weight: 700;
-      font-size: 1.125rem;
-      text-transform: uppercase;
+      font-family: $acumin-pro;
+      font-weight: 400;
+      font-size: 1rem;
       display: inline-flex;
       justify-content: center;
-      padding: 0.75rem 1rem;
+      padding: 0.75rem 1.25rem;
       background: $black;
       border: 2px solid $black;
       color: $boiler-gold;
       text-decoration: none;
       transition: all ease 0.2s;
-      min-width:15.625rem;
-      letter-spacing: 0.9px;
       text-align:center;
       &:hover {
         cursor: pointer;
-        background: $white;
+        color: $white;
       }
       @include touch{
-        margin-top:2.1875rem;
+        margin-top:1.25rem;
       }
     }
   }
@@ -108,48 +101,42 @@
     background-color: $black;
     .container{
       align-items:center;
-      justify-content: space-between;
-      @include touch{
-        justify-content: center;
-      }
+      justify-content: center;
     }
     &__desc{
       font-family: $acumin-pro;
-      font-size:1.375rem;
+      font-size:1.75rem !important;
       font-weight:600;
-      line-height:1.875rem;
+      line-height:1.3 !important;
       margin-bottom:0 !important;
-      margin-right:2rem;
-      color:$boiler-gold;
+      margin-right:2.5rem;
+      color:$white;
       @include touch{
-        line-height:2.125rem;
+        font-size:1.375rem !important;
         text-align: center;
         margin-right:0;
       }
     }
     &__button {
-      font-family: $united-sans;
-      font-weight: 700;
-      font-size: 1.125rem;
-      text-transform: uppercase;
+      font-family: $acumin-pro;
+      font-weight: 400;
+      font-size: 1rem;
       display: inline-flex;
       justify-content: center;
-      padding: 0.75rem 1rem;
+      padding: 0.75rem 1.25rem;
       background: $black;
-      border: 2px solid $boiler-gold;
+      border: 2px solid $white;
       color: $white;
       text-decoration: none;
       transition: all ease 0.2s;
-      min-width:15.625rem;
-      letter-spacing: 0.9px;
       text-align:center;
       &:hover {
         cursor: pointer;
-        background: $boiler-gold;
-        color:$black;
+        background: $white;
+        color:$aged-gold;
       }
       @include touch{
-        margin-top:2.1875rem;
+        margin-top:1.25rem;
       }
     }
   }
@@ -165,19 +152,17 @@
       justify-content: center;
     }
     &__button {
-      font-family: $united-sans;
-      font-weight: 700;
-      font-size: 1.125rem;
-      text-transform: uppercase;
+      font-family: $acumin-pro;
+      font-weight: 400;
+      font-size: 1rem;
       display: inline-flex;
       justify-content: center;
       background: rgba(0, 0, 0, 0.65);
       color: $white;
-      padding:1rem;
+      padding:1rem 1.25rem;
       border: 2px solid $white;
       text-decoration: none;
       transition: all ease 0.2s;
-      min-width:15.625rem;
       letter-spacing: 0.9px;
       text-align:center;
       &:hover {
@@ -193,18 +178,17 @@
   &__button {
     font-family: $united-sans;
     font-weight: 700;
-    font-size: 1.125rem;
+    font-size: 1rem;
     text-transform: uppercase;
     display: inline-flex;
     justify-content: center;
-    padding: 0.75rem 1rem;
+    padding: 0.75rem 1.25rem;
     background: $black;
     border: 2px solid $black;
     color: $boiler-gold;
     text-decoration: none;
     transition: all ease 0.2s;
-    margin-top:2rem;
-    min-width:15.625rem;
+    margin-top:1.25rem;
     letter-spacing: 0.9px;
     &:hover {
       cursor: pointer;

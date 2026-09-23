@@ -22,9 +22,11 @@ const {
   Button,
   RadioControl,
   CheckboxControl,
-  SelectControl
+  SelectControl,
+  Disabled
 } = wp.components;
 const {  RichText,InspectorControls, MediaUploadCheck, MediaUpload, InnerBlocks } = wp.blockEditor;
+const { RawHTML } = wp.element;
 
 const BLOCKS_TEMPLATE = [
   [ 'core/paragraph', { placeholder: 'Body content copy' } ],
@@ -79,6 +81,12 @@ registerBlockType( 'purdue-blocks/story-line', {
     addPaddingBottom:{ type: 'boolean', default: false },
     backgroundImageUrl: { type: 'string', default: '' },
     addExtraLineTop:{ type: 'boolean', default: false },
+    id: { type: 'string', default: '' },
+    type: { type: 'string', default: 'image' },
+    youtubeTitle: { type: 'string', default: '' },
+    youtubeURL: { type: 'string', default: '' },
+    uploadURL: { type: 'string', default: '' },
+    uploadTitle: { type: 'string', default: '' },
   },
 
   supports: {
@@ -93,7 +101,10 @@ registerBlockType( 'purdue-blocks/story-line', {
   edit: ( props ) => {
     const removeMedia = () => {
       props.setAttributes({
-        imgUrl: ''
+        imgUrl: '',
+        altText: '',
+        uploadURL: '',
+        uploadTitle: ''
       });
     }
     if(props.attributes.backgroundColor === 'dark') {
@@ -101,9 +112,21 @@ registerBlockType( 'purdue-blocks/story-line', {
     }else{
       props.setAttributes( { backgroundImageUrl: '' } )
     }
+    const videoId = getVideoId(props.attributes.youtubeURL);
+    const iframeMarkup = <iframe id={videoId} class="storyline-youtube" title={props.attributes.youtubeTitle } src={`https://www.youtube.com/embed/${videoId}`} frameborder="0" allowfullscreen></iframe>;
+    // const youtubeurl=`https://www.youtube.com/embed/${videoId}`;
+    // const iframeMarkup = `[iframe id=${videoId} title={props.attributes.youtubeTitle } src=${youtubeurl} frameborder="0" allow="fullscreen"]`;
     return [
       <InspectorControls>
         <PanelBody>
+            <PanelRow>
+              <TextControl
+                label="HTML Anchor"
+                help="Enter a word without spaces to make a unique web address just for this block, called an “anchor.” It must be unique from any other anchors on the page. Then, you’ll be able to link directly to this section of your page."
+                value={ props.attributes.id }
+                onChange={ ( id ) => props.setAttributes( { id } ) }
+              />
+            </PanelRow>
             <PanelRow>
               <RadioControl
                 label="Background Color"
@@ -121,11 +144,45 @@ registerBlockType( 'purdue-blocks/story-line', {
                 } }
               />
             </PanelRow>
-
+            <PanelRow>
+              <RadioControl
+                label="Media Type"
+                help="Choose between image, upload video, or Youtube video."
+                selected={ props.attributes.type }
+                options={ [
+                  { label: 'Image', value: 'image' },
+                  { label: 'Upload Video', value: 'upload' },
+                  { label: 'Youtube Video', value: 'youtube' },
+                ] }
+                onChange={ ( type ) => {
+                  props.setAttributes( { type } )
+                } }
+              />
+            </PanelRow>
+            {
+              props.attributes.type === "youtube"?
+              <PanelRow>
+              <TextControl
+                label="Youtube video URL"
+                value={ props.attributes.youtubeURL }
+                onChange={ ( youtubeURL ) => props.setAttributes( { youtubeURL } ) }
+              />
+            </PanelRow>:""
+            }
+          { props.attributes.type === "youtube"? (
+            <PanelRow>
+              <TextControl
+                label="Youtube Video Title"
+                value={ props.attributes.youtubeTitle }
+                onChange={ ( youtubeTitle ) => {
+                  props.setAttributes( { youtubeTitle } )
+                 } }
+              />
+            </PanelRow> ) : '' }
           <PanelRow>
             <RadioControl
-              label="Image Alignment"
-              help="Choose to place the image to the left or right."
+              label="Media Alignment"
+              help="Choose to place the media to the left or right."
               selected={ props.attributes.imageAlign }
               options={ [
                 { label: 'Left', value: 'left' },
@@ -136,7 +193,6 @@ registerBlockType( 'purdue-blocks/story-line', {
               } }
             />
           </PanelRow>
-
           <PanelRow>
             <RadioControl
               label="Content Alignment"
@@ -252,7 +308,11 @@ registerBlockType( 'purdue-blocks/story-line', {
          >
         <div className={`container`}>
           <div className={`columns is-multiline${props.attributes.imageAlign === 'left' ? '' : ' columns-reversed'}`}>
-            <div className={`column is-half-desktop is-half-tablet is-full-mobile`}>              
+            <div className={`column is-half-desktop is-half-tablet is-full-mobile`}>   
+            {
+              props.attributes.type === "youtube"?
+              <Disabled>{iframeMarkup}</Disabled>:
+              props.attributes.type === "image"?
               <MediaUploadCheck>
                 <MediaUpload
                   onSelect={ ( img ) => {
@@ -282,7 +342,36 @@ registerBlockType( 'purdue-blocks/story-line', {
                     );
                   } }
                 />
-              </MediaUploadCheck>
+              </MediaUploadCheck>:
+              props.attributes.type=== "upload" ?
+              <MediaUploadCheck>
+              <MediaUpload
+                onSelect={ ( video ) => {
+                  props.setAttributes( {
+                    uploadURL: video.url,
+                    uploadTitle: video.title,
+                  } );
+                } }
+                render={ ( { open } ) => {
+                  return (
+                    <div className={`image-container`}>
+                      <Disabled>
+                        <video muted playsinline=""  title={props.attributes.uploadTitle} src={props.attributes.uploadURL}>
+                        </video>
+                      </Disabled>
+                      <div className="image-buttons">
+                      <Button className={ 'remove-image-button' } onClick={ open }>{ props.attributes.uploadURL !== '' ? 'Select a new Video' : 'Select an Video' }</Button>
+                      { props.attributes.uploadURL ?
+                      <Button className={ 'remove-image-button' } onClick={removeMedia}>
+                          Remove Video
+                      </Button>:""}  
+                      </div>                    
+                    </div>
+                  );
+                } }
+              />
+            </MediaUploadCheck>:""
+            }           
               
               </div>
               <div className={`column is-half-desktop is-half-tablet is-full-mobile${props.attributes.contentAlign === 'bottom' ? ' column-align-bottom' : ''}${props.attributes.contentAlign === 'center' ? ' column-align-center' : ''}`}>
@@ -296,7 +385,6 @@ registerBlockType( 'purdue-blocks/story-line', {
                       } }
                       placeholder="Add header"
                       keepPlaceholderOnFocus={ true }
-                      allowedFormats={ [] }
                     >
                     </RichText>
                     <InnerBlocks
@@ -325,8 +413,15 @@ registerBlockType( 'purdue-blocks/story-line', {
    * @returns {Mixed} JSX Frontend HTML.
    */
   save: ( props ) => {
+    const videoId = getVideoId(props.attributes.youtubeURL);
+    // const iframeMarkup = <iframe id={videoId} class="storyline-youtube" title={props.attributes.youtubeTitle } src={`https://www.youtube.com/embed/${videoId}`} frameborder="0" allowfullscreen></iframe>;
+    const youtubeurl=`https://www.youtube.com/embed/${videoId}`;
+    const iframeMarkup = `[iframe id=${videoId} title=${props.attributes.youtubeTitle } src=${youtubeurl} frameborder="0" allow="fullscreen"]`;
+
     const url=`url(${props.attributes.backgroundImageUrl})`
-    const returned = <div className={ `purdue-blocks-storyline
+    const returned = <div 
+        id={ props.attributes.id?props.attributes.id:null }
+        className={ `purdue-blocks-storyline
         ${props.attributes.addExtraLineTop ? ` purdue-blocks-storyline-top-line`:''}
         ${props.attributes.addPaddingTop ? ` purdue-blocks-storyline-top-space`:''}
         ${props.attributes.addPaddingBottom ? ` purdue-blocks-storyline-bottom-space`:''}
@@ -342,8 +437,14 @@ registerBlockType( 'purdue-blocks/story-line', {
           <div className={`columns is-multiline${props.attributes.imageAlign === 'left' ? '' : ' columns-reversed'}`}>
             <div className={`column is-half-desktop is-half-tablet is-full-mobile`}>
               <div className={`image-container`}>
-              { props.attributes.imgUrl ?
+              { props.attributes.imgUrl && props.attributes.type==="image" ?
                 <img className={ 'image' } src={ props.attributes.imgUrl } alt={ props.attributes.altText } />
+                :""}
+               { props.attributes.youtubeURL && props.attributes.type==="youtube" ?
+               <div class="iframe-container"><RawHTML>{iframeMarkup}</RawHTML></div>                
+                :""}
+               { props.attributes.uploadURL && props.attributes.type==="upload" ?
+                 <video controls playsinline="" src={props.attributes.uploadURL} title={props.attributes.uploadTitle}/>
                 :""}
               </div>
             </div>
@@ -372,3 +473,11 @@ registerBlockType( 'purdue-blocks/story-line', {
     return returned;
   },
 } );
+function getVideoId(url) {
+  const regExp = /^.*(youtu.be\/|v\/|u\/\w\/|embed\/|watch\?v=|&v=)([^#&?]*).*/;
+  const match = url?.match(regExp);
+
+  return (match && match[2].length === 11)
+    ? match[2]
+    : null;
+}

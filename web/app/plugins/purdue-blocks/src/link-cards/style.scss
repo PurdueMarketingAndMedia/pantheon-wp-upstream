@@ -1,0 +1,155 @@
+.purdue-link-cards{
+  &.has-white-background{
+    background:$white;
+    color:$black;
+  }
+  &.has-black-background{
+    background:$black;
+    color:$white;
+  }
+  &.has-gray-background{
+    background:$primary-background-gray;
+    color:$black;
+  }
+  h2.section-header{
+    margin-bottom:2.5rem !important;
+    @include mobile{
+      margin-bottom:2rem !important;
+    }
+    &.align-center{
+      text-align: center;
+    }
+  }
+  .link-card.card{
+    .background-image{
+      padding-top: 56.25%;
+    }
+    .media-content{
+      padding-left: 1.25rem;
+      justify-content: flex-start;
+      p{
+        white-space: pre-wrap;
+        &.title:not(:last-child){
+          margin-bottom:1rem;
+        }
+        &.vertical-subtext:not(:last-child){
+          margin-bottom:1.5rem;
+        }
+        &.story-date:not(:last-child),&.media-type:not(:last-child){
+          margin-bottom:0.8rem;
+        }
+        &.vertical-subtext{
+          font-size:1rem !important;
+          color:$black;
+        }
+        &.media-type{
+          font-size:0.85rem !important;
+          text-transform: uppercase;
+          display:flex;
+          align-items:center;
+          svg{
+            width: 14px;
+            height: auto;
+            display:inline-block;
+            margin-right:0.8rem;
+          }
+          span{
+            font-weight: 700;
+          }
+        }
+        &.story-date{
+          font-size:1rem;
+          font-weight:400;
+        }
+       }
+       .purdue-blocks__button{
+        padding-left:1.25rem;
+        padding-right:1.25rem;
+       }
+    }
+    &:hover, &:focus{
+      box-shadow: 0 14px 28px rgba(0, 0, 0, .25), 0 10px 10px rgba(0, 0, 0, .22);
+      .media-content{
+        border-left:none;
+        padding-left: 1.25rem;
+        color:$black;
+      }
+      .purdue-blocks__button.purdue-blocks__button--gold-light{
+        background: $black!important;
+        color: $boiler-gold!important;
+      }
+    }
+  }
+  &--regular{
+    .link-card.card .media-content{
+      p.title{
+        font-size:1.5rem !important;
+        }
+      p.vertical-subtext{
+        -webkit-line-clamp: 3;
+        -webkit-box-orient: vertical;
+        display: -webkit-box;
+        overflow: hidden;
+        text-overflow: ellipsis;
+      }
+    }
+    div.link-card.card:hover{
+      .purdue-blocks__button{
+        background:$black !important;
+        color:$boiler-gold !important;
+       }
+    }
+  }
+  .icon-image{
+    display:block;
+    height:35px;
+    width:auto;
+    margin: 1rem 0;
+  }
+  .story-tag{
+    font-weight:700;
+    margin:0.5rem 0 0.8rem !important;
+    color:$black;
+  }
+  &.purdue-link-cards--simple{
+    .link-card.card{
+      box-shadow: none;
+      .media-content{
+        p.title{
+          font-size:1.5rem !important;
+          text-decoration:underline;
+          -webkit-line-clamp: 1;
+          -webkit-box-orient: vertical;
+          display: -webkit-box;
+          overflow: hidden;
+          text-overflow: ellipsis;
+          }
+          p.vertical-subtext{
+            -webkit-line-clamp: 3;
+            -webkit-box-orient: vertical;
+            display: -webkit-box;
+            overflow: hidden;
+            text-overflow: ellipsis;
+          }
+      }
+    }
+    div.link-card.card:hover{
+      .purdue-blocks__button{
+        background:$black !important;
+        color:$boiler-gold !important;
+       }
+       .media-content p.title{
+        text-decoration:none;
+        }
+    }
+
+  }
+  .purdue-blocks__button {
+    position: unset;
+    &:after {
+      content: '';
+      position: absolute;
+      inset: 0;
+    }
+  }
+}

@@ -16,10 +16,6 @@ const { registerBlockType } = wp.blocks; // Import registerBlockType() from wp.b
 const {
   Placeholder,
   Button,
-  FormFileUpload,
-  SelectControl,
-  IconButton,
-  Panel,
   PanelBody,
   PanelRow,
   Toolbar,
@@ -30,7 +26,7 @@ const {
   CheckboxControl,
 } = wp.components;
 
-const { InspectorControls, MediaUploadCheck, MediaUpload } = wp.blockEditor;
+const { InspectorControls, MediaUploadCheck, MediaUpload, useBlockProps, RichText } = wp.blockEditor;
 const {
   Component,
   Fragment,
@@ -72,6 +68,7 @@ registerBlockType( 'purdue-blocks/purdue-quote', {
 
   attributes: {
     background:{type: 'string', default: 'white'},
+    fontSize:{type: 'string', default: 'regular'},
     quoteGroup: {
       type: 'array',
       default: []
@@ -80,6 +77,7 @@ registerBlockType( 'purdue-blocks/purdue-quote', {
 
   supports: {
     className: false,
+    anchor: true,
   },
 
   // Block description in side panel
@@ -97,6 +95,8 @@ registerBlockType( 'purdue-blocks/purdue-quote', {
         ctaText:'',
         ctaLink: '',
         external: false,
+        imgUrl:'',
+        altText:'',
       }]} )
     }
 
@@ -110,6 +110,8 @@ registerBlockType( 'purdue-blocks/purdue-quote', {
         ctaText:'',
         ctaLink: '',
         external: false,
+        imgUrl:'',
+        altText:'',
       } );
       props.setAttributes( { quoteGroup } );
     }; 
@@ -118,11 +120,11 @@ registerBlockType( 'purdue-blocks/purdue-quote', {
       quoteGroup.splice( index, 1 );
       props.setAttributes( { quoteGroup } );
     }; 
-    // const handleRemoveImage = ( index ) => {
-    //   let quoteGroup = [ ...props.attributes.quoteGroup ];
-    //   quoteGroup[ index ].imgUrl = "";
-    //   props.setAttributes( { quoteGroup } );
-    // }; 
+    const handleRemoveImage = ( index ) => {
+      let quoteGroup = [ ...props.attributes.quoteGroup ];
+      quoteGroup[ index ].imgUrl = "";
+      props.setAttributes( { quoteGroup } );
+    }; 
     // const handleChangeAlt = ( altText, index ) => {
     //   let quoteGroup = [ ...props.attributes.quoteGroup ];
     //   quoteGroup[ index ].altText = altText;
@@ -148,12 +150,12 @@ registerBlockType( 'purdue-blocks/purdue-quote', {
       quoteGroup[ index ].external = !quoteGroup[ index ].external;
       props.setAttributes( { quoteGroup } );
     }; 
-    // const handleChangeImage = ( img, index ) => {
-    //   let quoteGroup = [ ...props.attributes.quoteGroup ];
-    //   quoteGroup[ index ].imgUrl = img.url;
-    //   quoteGroup[ index ].altText = quoteGroup[ index ].altText!==''?quoteGroup[ index ].altText:img.alt;
-    //   props.setAttributes( { quoteGroup } );
-    // }; 
+    const handleChangeImage = ( img, index ) => {
+      let newquoteGroup = [ ...props.attributes.quoteGroup ];
+      newquoteGroup[ index ].imgUrl = img.url;
+      newquoteGroup[ index ].altText = img.alt;
+      props.setAttributes( { newquoteGroup } );
+    }; 
     const handleChangeContent = ( content, index ) => {
       let quoteGroup = [ ...props.attributes.quoteGroup ];
       quoteGroup[ index ].quoteContent = content.target.value;
@@ -166,7 +168,7 @@ registerBlockType( 'purdue-blocks/purdue-quote', {
     }; 
     const handleChangeTitle = ( title, index ) => {
       let quoteGroup = [ ...props.attributes.quoteGroup ];
-      quoteGroup[ index ].nameTitle = title.target.value;
+      quoteGroup[ index ].nameTitle = title;
       props.setAttributes( { quoteGroup } );
     }; 
     const handleMoveUp = ( index ) => {
@@ -263,6 +265,34 @@ registerBlockType( 'purdue-blocks/purdue-quote', {
 
       editorFields = props.attributes.quoteGroup.map( ( quote, index ) => {
         return  <div key={ index }  className={ 'purdue-block-editor-quote'}>
+                  <MediaUploadCheck>
+                    <MediaUpload
+                      onSelect={(img) => handleChangeImage(img, index)}
+                      render={({ open }) => {
+                        return (
+                          <div className="purdue-block-quote__image">
+                          <div
+                            className={"image"}
+                            role="img"
+                            style={{ backgroundImage: `url(${quote.imgUrl})` }}
+                            aria-label={quote.altText}
+                          >
+                          </div>
+                          <div class="buttons-container">
+                              <button onClick={open}>
+                                {quote.imgUrl !== ""
+                                  ? "Select a new image"
+                                  : "Select an image"}
+                              </button>
+ 
+                              </div>
+                            </div>
+                        );
+                      }}
+                    />
+                  </MediaUploadCheck>
+                
+                  <div className="purdue-block-quote__content-container">
                   <div className="purdue-block-quote__content">
                       <textarea
                         value={
@@ -283,16 +313,17 @@ registerBlockType( 'purdue-blocks/purdue-quote', {
                         placeholder="Quote Name..."
                         onChange={ ( name ) => handleChangeName ( name, index )}
                       ></input>
-                  </div>
-                  <div className="purdue-block-quote__title">
-                      <input
-                        value={ quote.nameTitle }
-                        className="input"
-                        type="text"
-                        placeholder="Quote Name Title..."
-                        onChange={ ( title ) => handleChangeTitle ( title, index )}
-                      ></input>
-                  </div>
+                  </div>                 
+                  <RichText
+                    tagname="p"
+                    value={ quote.nameTitle }
+                    className={ 'purdue-block-quote__title' }
+                    onChange={ ( title ) => handleChangeTitle ( title, index ) }
+                    placeholder="Quote Name Title..."
+                    keepPlaceholderOnFocus={ true }
+                  >
+                  </RichText>    
+                  </div>                 
                 </div>;
       } );
     }
@@ -315,6 +346,20 @@ registerBlockType( 'purdue-blocks/purdue-quote', {
               } }
             />
           </PanelRow>
+          <PanelRow>
+            <RadioControl
+              label="Quote content font size"
+              help="Choose the font size for the quote content."
+              selected={ props.attributes.fontSize }
+              options={ [
+								{ value: 'small', label: 'Small' },
+								{ value: 'regular', label: 'Regular' },
+              ] }
+              onChange={ ( option ) => {
+                props.setAttributes( { fontSize: option } )
+              } }
+            />
+          </PanelRow>
           </PanelBody>
           { sidebarFields }
           <PanelBody>
@@ -329,25 +374,44 @@ registerBlockType( 'purdue-blocks/purdue-quote', {
 
         </PanelBody>
       </InspectorControls>,
-      <div key="2" className={ props.className } className={`purdue-block-quote-group-editor purdue-block-quote-group section${props.attributes.background==="black"?" background-black":""}${props.attributes.background==="gray"?" background-black-ter":""}`}>
+      <div key="2" className={`purdue-block-quote-group-editor purdue-block-quote-group section${props.attributes.background==="black"?" background-black":""}${props.attributes.background==="gray"?" background-black-ter":""}`}>
         { editorFields }
       </div>,
     ];
   },
 
   save: ( props ) => {
+    const blockProps = useBlockProps.save();
     const quotes = props.attributes.quoteGroup.map( ( quote, index ) => {
       return  <div key={ index } className={`purdue-block-quote`}>
                 <div className="container">
-                  <div className={`columns is-centered`}>
-                    <div className="column is-two-thirds-desktop is-full-tablet is-full-mobile">
+                  <div className={`columns${quote.imgUrl?" is-spacebetween":" is-centered"}`}>
+                    {
+                      quote.imgUrl?
+                      <div className="column is-one-third-desktop is-one-third-tablet is-full-mobile">
+                        <div className="background-image-container">
+                        <div
+                          role={`${quote.altText?"img":""}`}
+                            className="background-image image is-1by1"
+                            aria-label={quote.altText}
+                            style={{backgroundImage: `url(${quote.imgUrl})`}}
+                          >
+                          </div>
+                          </div>
+                      </div>:""
+                  }
+                    <div className={`column is-two-thirds-desktop is-two-thirds-tablet is-full-mobile${quote.imgUrl&&props.attributes.quoteGroup.length>1?" has-margin-right":""}`}>
                       <p className="purdue-block-quote__content">{quote.quoteContent}</p>
                       <div className="purdue-block-quote__bottom">
                         <div className="purdue-block-quote__info">
                           {quote.name!==""?
                           <p className="purdue-block-quote__name">{quote.name}</p>:""}
                           {quote.nameTitle!==""?
-                          <p className="purdue-block-quote__title">{quote.nameTitle}</p>:""}
+                          <RichText.Content
+                          className={ 'purdue-block-quote__title' }
+                          tagName="p"
+                          value={ quote.nameTitle }
+                          />:""}
                         </div>
                         {quote.ctaLink!==""?
                         <a className="purdue-block-quote__cta" href={quote.ctaLink} target={`${quote.external?"_blank":"_self"}`} rel="noopener noreferrer">{quote.ctaText}</a>:""}
@@ -358,21 +422,22 @@ registerBlockType( 'purdue-blocks/purdue-quote', {
               </div>;
     } );
     const dots = props.attributes.quoteGroup.map((quote,index)=>{
-        return <span key={ index } className={`purdue-block-quote-group__dot${index===0?" active":""}`} data-target={index}></span>;
+      let num = index +1;
+        return <span key={ index } className={`purdue-block-quote-group__dot${index===0?" active":""}`} data-target={index} aria-label={`quote ${num}`}></span>;
       });
 
     return (
-      <div className={ props.className } className={`purdue-block-quote-group ${props.attributes.background==="black"?" has-background-black":""}${props.attributes.background==="gray"?" has-background-black-ter":""}`}>
+      <div {...blockProps} className={`purdue-block-quote-group${props.attributes.fontSize==="small"?" has-font-small":""}${props.attributes.background==="black"?" has-background-black":""}${props.attributes.background==="gray"?" has-background-black-ter":""}`}>
         <div className="purdue-block-quote-wrapper">
             {quotes}
         </div>
         {props.attributes.quoteGroup.length>1?
         <div className="purdue-block-quote-group__arrow-wrapper">
           <div className="container">
-              <div className="purdue-block-quote-group__arrow purdue-block-quote-group__arrow-left">
+              <div className="purdue-block-quote-group__arrow purdue-block-quote-group__arrow-left" aria-label="previous">
                 <i class="fas fa-chevron-left"></i>
               </div>
-              <div className="purdue-block-quote-group__arrow purdue-block-quote-group__arrow-right">
+              <div className="purdue-block-quote-group__arrow purdue-block-quote-group__arrow-right" aria-label="next">
                 <i class="fas fa-chevron-right"></i>
               </div>
           </div> 

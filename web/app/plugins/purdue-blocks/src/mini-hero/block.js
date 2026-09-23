@@ -23,6 +23,7 @@ const {
   MediaUploadCheck,
   MediaUpload,
   InnerBlocks,
+  useBlockProps
 } = wp.blockEditor;
 
 const BLOCKS_TEMPLATE = [["core/paragraph", { placeholder: "Add content" }]];
@@ -65,12 +66,16 @@ registerBlockType("purdue-blocks/mini-hero", {
     title: { type: "string", source: "html", selector: ".title" },
     subText: { type: "string", source: "html", selector: "p.content" },
     imgUrl: { type: "string", default: "" },
-    altText: { type: "string", default: "" },
+    includeLink: { type: 'boolean', default: false },
+    linkExternal: { type: 'boolean', default: false },
+    linkUrl: { type: "string", default: "" },
+    linkText: { type: "string", default: "" },
     background: { type: "string", default: "dark" },
   },
 
   supports: {
     className: false,
+    anchor: true,
   },
 
   // Block description in side panel
@@ -101,13 +106,44 @@ registerBlockType("purdue-blocks/mini-hero", {
               }}
             />
           </PanelRow>
+        </PanelBody>
+        <PanelBody>
           <PanelRow>
-            <TextareaControl
-              label="Hero Background Image Alt Text"
-              value={props.attributes.altText}
-              onChange={(altText) => props.setAttributes({ altText })}
-            />
+            <CheckboxControl
+                label="Include a Link?"
+                checked={ props.attributes.includeLink }
+                onChange={ () =>
+                  props.setAttributes( { includeLink: ! props.attributes.includeLink } ) }
+              />
           </PanelRow>
+          { props.attributes.includeLink ?
+            ( <PanelRow>
+              <TextControl
+                label="Call to action text"
+                value={ props.attributes.linkText }
+                onChange={ ( linkText ) => props.setAttributes( { linkText } ) }
+              />
+            </PanelRow> ) : '' }
+          { props.attributes.includeLink ? (
+            <PanelRow>
+              <TextControl
+                label="Link address"
+                value={ props.attributes.linkUrl }
+                onChange={ ( linkUrl ) => props.setAttributes( { linkUrl } ) }
+              />
+            </PanelRow> ) : '' }
+
+          { props.attributes.includeLink ?
+            <PanelRow>
+              <CheckboxControl
+                label="Open link in new tab?"
+                checked={ props.attributes.external }
+                onChange={ () =>
+                  props.setAttributes( { linkExternal: ! props.attributes.linkExternal } )
+                }
+              />
+            </PanelRow> : '' }
+            
         </PanelBody>
       </InspectorControls>,
 
@@ -117,10 +153,6 @@ registerBlockType("purdue-blocks/mini-hero", {
             onSelect={(img) => {
               props.setAttributes({
                 imgUrl: img.url,
-                altText:
-                  props.attributes.altText !== ""
-                    ? props.attributes.altText
-                    : img.alt,
               });
             }}
             render={({ open }) => {
@@ -157,7 +189,7 @@ registerBlockType("purdue-blocks/mini-hero", {
                                 keepPlaceholderOnFocus={true}
                               ></RichText>
                               <RichText
-                                tagname="p"
+                                tagName="p"
                                 value={props.attributes.subText}
                                 className={"content"}
                                 onChange={(text) => {
@@ -190,13 +222,12 @@ registerBlockType("purdue-blocks/mini-hero", {
    * @returns {Mixed} JSX Frontend HTML.
    */
   save: (props) => {
+    const blockProps = useBlockProps.save();
     const returned = (
-      <div className={`mini-hero${props.attributes.background==="light"?" mini-hero-light":""}`}>
+      <div {...blockProps} className={`mini-hero${props.attributes.background==="light"?" mini-hero-light":""}`}>
         <div
           className={`image`}
-          role="img"
           style={{ backgroundImage: `url(${props.attributes.imgUrl})` }}
-          aria-label={props.attributes.altText}
         >
           <div className="container">
             <div class="columns is-centered">
@@ -213,6 +244,12 @@ registerBlockType("purdue-blocks/mini-hero", {
                     tagName="p"
                     value={props.attributes.subText}
                   /> : ''}
+
+                  {props.attributes.includeLink && props.attributes.linkText !== '' && props.attributes.linkUrl !== '' ? (
+                    <a href={props.attributes.linkUrl} className={`link${props.attributes.background === "light" ? " has-bg-light" : " has-bg-dark"}`} target={props.attributes.linkExternal ? '_blank' : '_self'} rel="noopener">
+                      {props.attributes.linkText}
+                    </a>
+                  ) : ''}
                   
                 </div>
               </div>
@@ -224,4 +261,64 @@ registerBlockType("purdue-blocks/mini-hero", {
 
     return returned;
   },
+
+  deprecated: [
+    {
+      attributes: {
+        title: { type: "string", source: "html", selector: ".title" },
+        subText: { type: "string", source: "html", selector: "p.content" },
+        imgUrl: { type: "string", default: "" },
+        altText: { type: "string", default: "" },
+        includeLink: { type: 'boolean', default: false },
+        linkExternal: { type: 'boolean', default: false },
+        linkUrl: { type: "string", default: "" },
+        linkText: { type: "string", default: "" },
+      },
+
+
+      supports: {
+        className: false,
+        anchor: true,
+      },
+
+      save(props) {
+        return (
+          <div className={`mini-hero${props.attributes.background==="light"?" mini-hero-light":""}`}>
+            <div
+              className={`image`}
+              style={{ backgroundImage: `url(${props.attributes.imgUrl})` }}
+              aria-label={props.attributes.altText}
+            >
+              <div className="container">
+                <div class="columns is-centered">
+                  <div class="column is-two-thirds-desktop is-full-tablet is-full-mobile">
+                    <div className="mini-hero--content">
+                      <RichText.Content
+                        className={"title"}
+                        tagName="h1"
+                        value={props.attributes.title}
+                      />
+                      {props.attributes.subText !== '' &&  props.attributes.subText !== undefined ? 
+                      <RichText.Content
+                        className={"content"}
+                        tagName="p"
+                        value={props.attributes.subText}
+                      /> : ''}
+
+                      {props.attributes.includeLink && props.attributes.linkText !== '' && props.attributes.linkUrl !== '' ? (
+                        <a href={props.attributes.linkUrl} className={`link${props.attributes.background === "light" ? " has-bg-light" : " has-bg-dark"}`} target={props.attributes.linkExternal ? '_blank' : '_self'} rel="noopener">
+                          {props.attributes.linkText}
+                        </a>
+                      ) : ''}
+                      
+                    </div>
+                  </div>
+                </div>
+              </div>
+            </div>
+          </div>
+        );
+      },
+    },
+  ],
 });

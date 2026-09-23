@@ -210,11 +210,28 @@ endif;
 		$grid_html = ob_get_clean();
 
 		if ( $layout === 'feature' ) :
-			$ctaHeading     = $attributes['ctaHeading'] ?? '';
-			$ctaText        = $attributes['ctaText'] ?? '';
-			$ctaButtonLabel = $attributes['ctaButtonLabel'] ?? '';
-			$ctaButtonURL   = $attributes['ctaButtonURL'] ?? '';
-			$hasCta         = $ctaHeading !== '' || $ctaText !== '' || ( $ctaButtonLabel !== '' && $ctaButtonURL !== '' );
+			// CTA blocks stack in the aside column (see the `> * + *` rule in
+			// style.scss). Prefer the repeatable `ctas` array; fall back to the
+			// legacy single-CTA attributes so panels authored before the repeater
+			// keep rendering exactly as they did.
+			$ctas = is_array( $attributes['ctas'] ?? null ) ? $attributes['ctas'] : [];
+
+			if ( empty( $ctas ) ) {
+				$ctas = [ [
+					'heading'     => $attributes['ctaHeading'] ?? '',
+					'text'        => $attributes['ctaText'] ?? '',
+					'buttonLabel' => $attributes['ctaButtonLabel'] ?? '',
+					'buttonURL'   => $attributes['ctaButtonURL'] ?? '',
+				] ];
+			}
+
+			// Drop blank entries so an untouched or half-filled CTA renders nothing
+			// (a button needs both a label and a URL to count).
+			$ctas = array_values( array_filter( $ctas, function ( $cta ) {
+				return ( $cta['heading'] ?? '' ) !== ''
+					|| ( $cta['text'] ?? '' ) !== ''
+					|| ( ( $cta['buttonLabel'] ?? '' ) !== '' && ( $cta['buttonURL'] ?? '' ) !== '' );
+			} ) );
 		?>
 		<div class="columns category-link-panel__feature">
 			<div class="column is-6-desktop category-link-panel__feature-main">
@@ -222,7 +239,15 @@ endif;
 			</div>
 			<div class="column is-6-desktop category-link-panel__feature-aside">
 				<?= clp_render_card( $attributes['sidebarHeading'] ?? '', $attributes['sidebarHeadingURL'] ?? '', $attributes['sidebarMenuId'] ?? 0, $arrow_icon, $plus_icon, $minus_icon, $plain_heading ); ?>
-				<?php if ( $hasCta ) : ?>
+				<?php foreach ( $ctas as $cta ) :
+					$ctaHeading     = $cta['heading'] ?? '';
+					$ctaText        = $cta['text'] ?? '';
+					$ctaButtonLabel = $cta['buttonLabel'] ?? '';
+					$ctaButtonURL   = $cta['buttonURL'] ?? '';
+					// Black is the shipped default; gold matches link-hero's rule for
+					// buttons sitting on a black background.
+					$ctaButtonColor = ( $cta['buttonColor'] ?? '' ) === 'gold' ? 'gold' : 'black';
+				?>
 				<div class="category-link-panel__cta">
 					<?php if ( $ctaHeading !== '' ) : ?>
 						<h3 class="category-link-panel__cta-heading"><?= esc_html( $ctaHeading ); ?></h3>
@@ -231,10 +256,10 @@ endif;
 						<div class="category-link-panel__cta-text"><?= wp_kses_post( $ctaText ); ?></div>
 					<?php endif; ?>
 					<?php if ( $ctaButtonLabel !== '' && $ctaButtonURL !== '' ) : ?>
-						<a class="purdue-home-button purdue-home-button--black" href="<?= esc_url( $ctaButtonURL ); ?>"<?= clp_external_link_attrs( $ctaButtonURL ); ?>><?= esc_html( $ctaButtonLabel ); ?></a>
+						<a class="purdue-home-button purdue-home-button--<?= esc_attr( $ctaButtonColor ); ?>" href="<?= esc_url( $ctaButtonURL ); ?>"<?= clp_external_link_attrs( $ctaButtonURL ); ?>><?= esc_html( $ctaButtonLabel ); ?></a>
 					<?php endif; ?>
 				</div>
-				<?php endif; ?>
+				<?php endforeach; ?>
 			</div>
 		</div>
 		<?php else : ?>

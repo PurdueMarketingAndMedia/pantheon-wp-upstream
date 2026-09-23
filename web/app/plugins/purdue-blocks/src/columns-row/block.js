@@ -22,7 +22,7 @@ const {
   Button,
   CheckboxControl
 } = wp.components;
-const { InnerBlocks, InspectorControls, MediaUploadCheck, MediaUpload, RichText } = wp.blockEditor;
+const { InnerBlocks, InspectorControls, MediaUploadCheck, MediaUpload, RichText, useBlockProps } = wp.blockEditor;
 import { createBlock } from "@wordpress/blocks";
 const { select } = wp.data
 
@@ -85,6 +85,7 @@ registerBlockType( 'purdue-blocks/columns-row', {
   },
   supports: {
     className: false,
+    anchor: true,
   },
   // Block description in side panel
   description: __(
@@ -422,7 +423,7 @@ registerBlockType( 'purdue-blocks/columns-row', {
               <div className={`bulma-blocks-editor-columns`}>
                 <div className="title">
                   <RichText
-                    tagname={props.setAttributes.titleLevel}
+                    tagName={props.setAttributes.titleLevel}
                     value={props.attributes.title}
                     className={`title align--${props.attributes.titleAlign} title--${props.attributes.headerColor}`}
                     onChange={(text) => {
@@ -435,7 +436,7 @@ registerBlockType( 'purdue-blocks/columns-row', {
                 </div>
                 <div className={`content${props.attributes.addSpace ? '':' content--no-margin'}`}>
                   <RichText
-                    tagname="p"
+                    tagName="p"
                     value={props.attributes.subText}
                     className={`align--${props.attributes.subTextAlign} content subtext--${props.attributes.subTextColor}`}
                     onChange={(text) => {
@@ -465,8 +466,9 @@ registerBlockType( 'purdue-blocks/columns-row', {
    */
   save: ( props ) => {
     const url=`url(${props.attributes.backgroundImageUrl})`
+    const blockProps = useBlockProps.save();
     const returned = (
-      <div className={`pu-columns-row section
+      <div {...blockProps} className={`pu-columns-row section
                       ${props.attributes.bgColor ? ` ${props.attributes.bgColor}`:''}
                       ${props.attributes.sectionPadding === 'none'?"no-padding":""}
                       ${props.attributes.sectionPadding !== 'small'&&props.attributes.sectionPadding !== 'none'&&props.attributes.rowType==="regular" ? ` ${props.attributes.sectionPadding}` : ''}
