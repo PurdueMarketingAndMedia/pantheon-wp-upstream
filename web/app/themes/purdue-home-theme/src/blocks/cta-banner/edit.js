@@ -18,7 +18,7 @@ import {normalizeUuid} from "../../utils/normalizeUuid";
 
 const edit = ( props )=>{
   const { className, setAttributes } = props;
-  const { header, backgroundPosition, headerFontSize, subheader, mediaType, mediaURL, mediaAlt, mediaTitle, linkDisplay, links, id, fieldId, buttonName} = props.attributes;
+  const { header, backgroundPosition, headerFontSize, subheader, mediaType, mediaURL, mediaAlt, mediaTitle, linkDisplay, links, id, fieldId, buttonName, placeholderName} = props.attributes;
   const blockProps = useBlockProps();
   const BLOCKS_TEMPLATE = [
     [ 'core/paragraph', { placeholder: 'Add Content' } ],
@@ -251,7 +251,8 @@ editorFields = links.map((item, index) => {
             } }
           />
         </PanelRow>
-        { linkDisplay === "dropdown" ? 
+        { linkDisplay === "dropdown" ?
+			<>
           <PanelRow>
           <TextControl
             label="Dropdown Button Text"
@@ -260,6 +261,16 @@ editorFields = links.map((item, index) => {
             onChange={ ( buttonName ) => setAttributes( { buttonName } ) }
           />
         </PanelRow>
+			<PanelRow>
+				<TextControl
+					label="Dropdown option placeholder"
+					value={ placeholderName }
+					placeholder="Select One"
+					help={'Adds a non-clickable first option, like "Select One," to prompt users to choose a link. Leave blank to hide it.'}
+					onChange={ ( placeholderName ) => setAttributes( { placeholderName } ) }
+				/>
+			</PanelRow>
+			</>
         : ""
         }
         <PanelRow>
@@ -378,6 +389,7 @@ editorFields = links.map((item, index) => {
               <form className="purdue-home-select" method="get">
                 <label for={fieldId} className="is-sr-only">Choose a link:</label>
                 <select id={fieldId} name="links">
+				{placeholderName?.trim() && <option value="">{placeholderName.trim()}</option>}
                 {links.length>0 && links[0].linkURL?links.map((link, index) => {
                   return <option key={index} value={link.linkURL} data-external={link.external}>{link.linkText.trim()}</option>
                 }):""}

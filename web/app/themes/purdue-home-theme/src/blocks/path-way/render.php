@@ -124,6 +124,9 @@ $blockClass .= " " . $attributes['className'];
                                 <form class="purdue-home-select">
                                     <label for="<?= $attributes['fieldId'] ?>" class="is-sr-only">Choose a link:</label>
                                     <select id="<?= $attributes['fieldId'] ?>" name="links">
+                                        <?php if(isset($attributes['placeholderName']) && $attributes['placeholderName']) :?>
+                                            <option value=""><?= trim($attributes['placeholderName']); ?></option>
+                                        <?php endif; ?>
                                         <?php foreach ($attributes['links'] as $key => $link): ?>
                                             <option value="<?= $link["linkURL"] ?>" data-external="<?= $link["external"] ?>"><?= trim($link["linkText"]) ?></option>
                                         <?php endforeach; ?>

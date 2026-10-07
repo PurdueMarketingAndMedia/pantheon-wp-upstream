@@ -70,6 +70,10 @@
         "buttonName": {
             "type": "string",
             "default": "Learn More"
+        },
+        "placeholderName": {
+          "type": "string",
+          "default": ""
         }
     },
 	"textdomain": "cta-banner",

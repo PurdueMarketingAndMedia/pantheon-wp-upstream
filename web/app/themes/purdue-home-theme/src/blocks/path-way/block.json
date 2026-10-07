@@ -89,6 +89,10 @@
 		"linkCSS": {
 			"type": "string",
 			"default": ""
+		},
+		"placeholderName": {
+			"type": "string",
+			"default": ""
 		}
 	},
     "textdomain": "path-way",

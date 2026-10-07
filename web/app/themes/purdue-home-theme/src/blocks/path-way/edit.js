@@ -18,7 +18,7 @@ import { useEffect } from "react";
 
 const edit = ( props )=>{
   const { className, setAttributes } = props;
-  const { type, isFirst, isLast, contentAlign, imageSize, header, headerLevel, subheader, descText, mediaURL, mediaAlt, links, linkDisplay, addConnector, connectorType, fieldId, id, buttonCSS} = props.attributes;
+  const { type, isFirst, isLast, contentAlign, imageSize, header, headerLevel, subheader, descText, mediaURL, mediaAlt, links, linkDisplay, addConnector, connectorType, fieldId, id, buttonCSS, placeholderName} = props.attributes;
   const blockProps = useBlockProps();
   const removeItem = (identifier) => {
     const newlinks = links.filter((item) => {
@@ -309,6 +309,18 @@ editorFields = links.map((item, index) => {
             } }
           />
         </PanelRow>
+
+          { linkDisplay == 'dropdown'?
+          <PanelRow>
+              <TextControl
+                  label="Dropdown option placeholder"
+                  value={ placeholderName }
+                  placeholder="Select One"
+                  help={'Adds a non-clickable first option, like "Select One," to prompt users to choose a link. Leave blank to hide it.'}
+                  onChange={ ( placeholderName ) => setAttributes( { placeholderName } ) }
+              />
+          </PanelRow>
+          : ''}
         {type==="aligned"?
         <PanelRow>
           <SelectControl
@@ -366,13 +378,16 @@ editorFields = links.map((item, index) => {
         </PanelRow>
         {
         linkDisplay==="dropdown"?
-        <PanelRow>
-         <TextControl
-            label="Button CSS class(es)"
-            value={ buttonCSS }
-            onChange={(buttonCSS) => setAttributes({buttonCSS})}
-          />
-        </PanelRow>:""
+            <>
+            <PanelRow>
+             <TextControl
+                label="Button CSS class(es)"
+                value={ buttonCSS }
+                onChange={(buttonCSS) => setAttributes({buttonCSS})}
+              />
+            </PanelRow>
+        </>
+        :""
       }
       </PanelBody>
       <PanelBody>
@@ -470,6 +485,7 @@ editorFields = links.map((item, index) => {
                       <form className="purdue-home-select" method="get">
                         <label for={fieldId} className="is-sr-only">Choose a link:</label>
                         <select id={fieldId} name="links">
+                            {placeholderName?.trim() && <option value="">{placeholderName.trim()}</option>}
                         {links.length>0 && links[0].linkURL?links.map((link, index) => {
                           return <option key={index} value={link.linkURL} data-external={link.external}>{link.linkText.trim()}</option>
                         }):""}
