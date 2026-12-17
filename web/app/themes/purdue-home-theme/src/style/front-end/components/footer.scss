@@ -87,6 +87,7 @@ body.custom-background {
     @include touch {
       align-items: flex-start;
       margin-bottom: 0;
+
     }
 
     h2 {
@@ -95,7 +96,15 @@ body.custom-background {
       @include touch {
         width: 100%;
         margin: 0;
+
+        button.accordion__heading--footer {
+              display: flex;
+        }
+        span.footer-link-label {
+            display:none;
+        }
       }
+
 
       .accordion__heading--footer {
         width: 100%;
@@ -103,7 +112,7 @@ body.custom-background {
         margin: 0;
         border: 0;
         text-align: left;
-        display: flex;
+        display: none;
         flex-direction: row;
         justify-content: space-between;
         align-items: center;
@@ -124,10 +133,6 @@ body.custom-background {
           height: 24px;
           margin-left: 1rem;
           transition: all 0.3s ease;
-        }
-
-        &:focus {
-          outline: none;
         }
 
         @include touch {
@@ -411,7 +416,7 @@ body.custom-background {
             &:hover {
                svg {
                 background-color: $boiler-gold;
-               }         
+               }
             }
           }
         }

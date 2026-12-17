@@ -10,7 +10,7 @@ namespace The_SEO_Framework\Admin\SEOBar\Builder;
 
 /**
  * The SEO Framework plugin
- * Copyright (C) 2019 - 2025 Sybre Waaijer, CyberWire B.V. (https://cyberwire.nl/)
+ * Copyright (C) 2019 - 2026 Sybre Waaijer, CyberWire B.V. (https://cyberwire.nl/)
  *
  * This program is free software: you can redistribute it and/or modify
  * it under the terms of the GNU General Public License version 3 as published
@@ -33,7 +33,7 @@ namespace The_SEO_Framework\Admin\SEOBar\Builder;
  *
  * @link <https://www.php.net/manual/en/language.oop5.late-static-bindings.php>
  *
- * Implements test_{$*}, see property $tests and method `run_test()` for what $* may be.
+ * Implements test_{$*}. See $tests and BLOCKING_TESTS for the test names.
  *
  * @since 4.0.0
  * @since 4.2.0 Renamed from `SeoBar`.
@@ -47,12 +47,29 @@ namespace The_SEO_Framework\Admin\SEOBar\Builder;
 abstract class Main {
 
 	/**
+	 * The SEO Bar query type handled by this builder.
+	 *
+	 * @since 5.2.2
+	 * @var ?string One of 'single', 'term', 'user', or null when unset.
+	 */
+	public const TYPE = null;
+
+	/**
 	 * @since 4.0.0
+	 * @since 5.2.2 Now controls regular assessments only.
 	 * @abstract
 	 * Shared between instances. But, should be overwritten.
-	 * @var array All known tests.
+	 * @var string[] The regular test names.
 	 */
 	public static $tests = [];
+
+	/**
+	 * Maps test names to blocking assessments in evaluation order.
+	 *
+	 * @since 5.2.2
+	 * @var array<string,string> Blocking assessment method names indexed by test name.
+	 */
+	protected const BLOCKING_TESTS = [];
 
 	/**
 	 * @since 4.0.0
@@ -76,11 +93,10 @@ abstract class Main {
 	protected $query_cache = [];
 
 	/**
-	 * @since 4.0.0
-	 * Not shared between instances
-	 * @var \The_SEO_Framework\Builders\SEOBar_* $instance The instance.
+	 * @since 5.2.2
+	 * @var array<class-string<static>,static> Builder instances indexed by class name.
 	 */
-	protected static $instance;
+	private static $instances = [];
 
 	/**
 	 * Constructor.
@@ -97,11 +113,12 @@ abstract class Main {
 	 * Returns this instance.
 	 *
 	 * @since 4.0.0
+	 * @since 5.2.2 Now caches instances per builder class.
 	 *
 	 * @return static
 	 */
 	final public static function get_instance() {
-		return static::$instance ??= new static; // static: allow overrides
+		return self::$instances[ static::class ] ??= new static; // static: allow overrides
 	}
 
 	/**
@@ -125,70 +142,50 @@ abstract class Main {
 	 * @since 4.0.0
 	 *
 	 * @param string $key The cache key.
-	 * @return mixed|null The cache value. Null on failure.
+	 * @return ?mixed The cache value. Null on failure.
 	 */
 	final protected static function get_cache( $key ) {
 		return self::$cache[ $key ] ?? null;
 	}
 
 	/**
-	 * Runs all SEO bar tests.
+	 * Runs this builder's blocking checks before the regular SEO Bar tests.
 	 *
 	 * @since 4.2.0
 	 * @since 5.0.0 Renamed from `_run_all_tests`.
+	 * @since 5.2.0 Now accepts `uid` for the user SEO Bar.
+	 * @since 5.2.2 1. Renamed from `run_all_tests`.
+	 *              2. Now yields the first matching blocking assessment (marked blocking in meta),
+	 *                 or runs the regular tests if none matches.
 	 * @access private
 	 * @generator
+	 * @example $test `[ 'title' => [ 'symbol' => 'T', 'status' => 0b1000 ] ]`
 	 *
-	 * @param array $query {
-	 *     The query parameters.
-	 *
-	 *     @type int    $id        Required. The current post or term ID.
-	 *     @type string $taxonomy  Optional. If not set, this will interpret it as a post.
-	 *     @type string $post_type Optional. If not set, this will be automatically filled.
-	 *                             This parameter is ignored for taxonomies.
-	 * }
+	 * @param array $query The query arguments. Accepts 'id', 'tax', 'pta', and 'uid'.
 	 * @yield array {
 	 *     @type array {$test} The testing results.
 	 * }
 	 */
-	public function run_all_tests( $query ) {
-		yield from $this->run_test( static::$tests, $query );
-	}
-
-	/**
-	 * Runs one or more SEO bar tests.
-	 *
-	 * @since 4.0.0
-	 * @since 4.1.4 No longer clears the query cache.
-	 * @since 5.0.0 Renamed from `_run_test`.
-	 * @access private
-	 * @generator
-	 *
-	 * @param string|string[] $tests The test(s) to perform.
-	 * @param array           $query {
-	 *     The query parameters.
-	 *
-	 *     @type int    $id        Required. The current post or term ID.
-	 *     @type string $taxonomy  Optional. If not set, this will interpret it as a post.
-	 *     @type string $post_type Optional. If not set, this will be automatically filled.
-	 *                             This parameter is ignored for taxonomies.
-	 * }
-	 * @yield array {
-	 *     @type array {$test} The testing results.
-	 * }
-	 */
-	final public function run_test( $tests, $query ) {
-
-		$tests = array_intersect( static::$tests, (array) $tests ); // static: allow overrides
+	final public function run_tests( $query ) {
 
 		static::$query = $query; // static: allow overrides
 
 		$this->prime_query_cache();
 
-		if ( \in_array( 'redirect', $tests, true ) && $this->has_blocking_redirect() )
-			$tests = [ 'redirect' ];
+		// Stop at the first blocking assessment that applies to this query.
+		foreach ( static::BLOCKING_TESTS as $test => $callback ) { // static: allow override
+			$item = $this->{$callback}();
 
-		foreach ( $tests as $test )
+			if ( null === $item ) continue;
+
+			$item['meta']['blocking'] = true;
+
+			yield $test => $item;
+
+			return;
+		}
+
+		foreach ( static::$tests as $test ) // static: allow override
 			yield $test => $this->{"test_$test"}();
 	}
 
@@ -227,13 +224,4 @@ abstract class Main {
 	 * @since 5.0.0 Removed first parameter.
 	 */
 	abstract protected function prime_query_cache();
-
-	/**
-	 * Tests for blocking redirection.
-	 *
-	 * @since 4.0.0
-	 *
-	 * @return bool True if there's a blocking redirect, false otherwise.
-	 */
-	abstract protected function has_blocking_redirect();
 }

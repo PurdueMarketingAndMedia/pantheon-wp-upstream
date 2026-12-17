@@ -165,6 +165,14 @@
         &.page-layout-main {
           @include tablet {
             max-width: 900px;
+            // WordPress core stacks columns below 782px by forcing each one to
+            // `flex-basis: 100% !important`. The sidebar below is pinned from
+            // the theme's 768px tablet breakpoint, so without this the main
+            // column alone went full width at 768–781px and pushed the 25%
+            // sidebar onto its own row under the content. These are core's own
+            // values from 782px up, brought down to the theme's breakpoint.
+            flex-basis: 0 !important;
+            flex-grow: 1 !important;
           }
         }
         &.page-layout-sidebar {

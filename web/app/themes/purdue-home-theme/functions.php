@@ -55,8 +55,8 @@ function purdue_search_options($wp_customize)
         'priority'    => 55, //Determines what order this appears in
         'capability'  => 'edit_theme_options', //Capability needed to tweak
         'description' => __('Choose to use Wordpress default search to search within the site or Google Custom Search to search all of Purdue. Please note if you select Google Custom Search, you will need to create an empty page on your site, name it Search and select the Search template as its template', 'purdue-home-theme'), //Descriptive tooltip
-        ) 
-    );   
+        )
+    );
     $wp_customize->add_setting('search_option_settings', array(
         'default'=>'google',
         'capability'=>'edit_theme_options',
@@ -90,156 +90,40 @@ function purdue_search_options($wp_customize)
         'label' => __( 'Google search ID' ),
         'description' => __( 'If left empty will use the default Purdue Google search engine ID.' ),
     ));
-    $wp_customize->add_setting('quick_link_1_text', array(
-        'type'=>'theme_mod',
-        'default'=>'',
-        'capability'=>'edit_theme_options',
-        'transport'=>'refresh',
-        'sanitize_callback'=>'sanitize_text_field'
-    ));
 
-    $wp_customize->add_control('quick_link_1_text', array(
-        'type' => 'text',
-        'priority'=>'16',
-        'section' => 'search_option', // Add a default or your own section
-        'label' => __( 'Popular Search Text #1' ),
-        'description' => __( '' ),
-    ));
-    $wp_customize->add_setting('quick_link_1_link', array(
-        'type'=>'theme_mod',
-        'default'=>'',
-        'capability'=>'edit_theme_options',
-        'transport'=>'refresh',
-        'sanitize_callback'=>'sanitize_text_field'
-    ));
+    for($i = 1; $i <= QUICK_LINK_COUNT; $i++) {
+        $wp_customize->add_setting('quick_link_'. $i .'_text', array(
+            'type'=>'theme_mod',
+            'default'=>'',
+            'capability'=>'edit_theme_options',
+            'transport'=>'refresh',
+            'sanitize_callback'=>'sanitize_text_field'
+        ));
 
-    $wp_customize->add_control('quick_link_1_link', array(
-        'type' => 'text',
-        'priority'=>'16',
-        'section' => 'search_option', // Add a default or your own section
-        'label' => __( 'Popular Search Link #1' ),
-        'description' => __( 'This is the link to the popular search text #1' ),
-    ));
-    $wp_customize->add_setting('quick_link_2_text', array(
-        'type'=>'theme_mod',
-        'default'=>'',
-        'capability'=>'edit_theme_options',
-        'transport'=>'refresh',
-        'sanitize_callback'=>'sanitize_text_field'
-    ));
+        $wp_customize->add_control('quick_link_'. $i .'_text', array(
+            'type' => 'text',
+            'priority'=>'16',
+            'section' => 'search_option', // Add a default or your own section
+            'label' => __( 'Popular Search Text #'. $i ),
+            'description' => __( '' ),
+        ));
+        $wp_customize->add_setting('quick_link_'. $i .'_link', array(
+            'type'=>'theme_mod',
+            'default'=>'',
+            'capability'=>'edit_theme_options',
+            'transport'=>'refresh',
+            'sanitize_callback'=>'sanitize_text_field'
+        ));
 
-    $wp_customize->add_control('quick_link_2_text', array(
-        'type' => 'text',
-        'priority'=>'16',
-        'section' => 'search_option', // Add a default or your own section
-        'label' => __( 'Popular Search Text #2' ),
-        'description' => __( '' ),
-    ));
-    $wp_customize->add_setting('quick_link_2_link', array(
-        'type'=>'theme_mod',
-        'default'=>'',
-        'capability'=>'edit_theme_options',
-        'transport'=>'refresh',
-        'sanitize_callback'=>'sanitize_text_field'
-    ));
+        $wp_customize->add_control('quick_link_'. $i .'_link', array(
+            'type' => 'text',
+            'priority'=>'16',
+            'section' => 'search_option', // Add a default or your own section
+            'label' => __( 'Popular Search Link #'. $i ),
+            'description' => __( 'This is the link to the popular search text #'. $i ),
+        ));
+    }
 
-    $wp_customize->add_control('quick_link_2_link', array(
-        'type' => 'text',
-        'priority'=>'16',
-        'section' => 'search_option', // Add a default or your own section
-        'label' => __( 'Popular Search Link #2' ),
-        'description' => __( 'This is the link to the popular search text #2' ),
-    ));
-    $wp_customize->add_setting('quick_link_3_text', array(
-        'type'=>'theme_mod',
-        'default'=>'',
-        'capability'=>'edit_theme_options',
-        'transport'=>'refresh',
-        'sanitize_callback'=>'sanitize_text_field'
-    ));
-
-    $wp_customize->add_control('quick_link_3_text', array(
-        'type' => 'text',
-        'priority'=>'16',
-        'section' => 'search_option', // Add a default or your own section
-        'label' => __( 'Popular Search Text #3' ),
-        'description' => __( '' ),
-    ));
-    $wp_customize->add_setting('quick_link_3_link', array(
-        'type'=>'theme_mod',
-        'default'=>'',
-        'capability'=>'edit_theme_options',
-        'transport'=>'refresh',
-        'sanitize_callback'=>'sanitize_text_field'
-    ));
-
-    $wp_customize->add_control('quick_link_3_link', array(
-        'type' => 'text',
-        'priority'=>'16',
-        'section' => 'search_option', // Add a default or your own section
-        'label' => __( 'Popular Search Link #3' ),
-        'description' => __( 'This is the link to the popular search text #3' ),
-    ));
-    $wp_customize->add_setting('quick_link_4_text', array(
-        'type'=>'theme_mod',
-        'default'=>'',
-        'capability'=>'edit_theme_options',
-        'transport'=>'refresh',
-        'sanitize_callback'=>'sanitize_text_field'
-    ));
-
-    $wp_customize->add_control('quick_link_4_text', array(
-        'type' => 'text',
-        'priority'=>'16',
-        'section' => 'search_option', // Add a default or your own section
-        'label' => __( 'Popular Search Text #4' ),
-        'description' => __( '' ),
-    ));
-    $wp_customize->add_setting('quick_link_4_link', array(
-        'type'=>'theme_mod',
-        'default'=>'',
-        'capability'=>'edit_theme_options',
-        'transport'=>'refresh',
-        'sanitize_callback'=>'sanitize_text_field'
-    ));
-
-    $wp_customize->add_control('quick_link_4_link', array(
-        'type' => 'text',
-        'priority'=>'16',
-        'section' => 'search_option', // Add a default or your own section
-        'label' => __( 'Popular Search Link #4' ),
-        'description' => __( 'This is the link to the popular search text #4' ),
-    ));
-    $wp_customize->add_setting('quick_link_5_text', array(
-        'type'=>'theme_mod',
-        'default'=>'',
-        'capability'=>'edit_theme_options',
-        'transport'=>'refresh',
-        'sanitize_callback'=>'sanitize_text_field'
-    ));
-
-    $wp_customize->add_control('quick_link_5_text', array(
-        'type' => 'text',
-        'priority'=>'16',
-        'section' => 'search_option', // Add a default or your own section
-        'label' => __( 'Popular Search Text #5' ),
-        'description' => __( '' ),
-    ));
-    $wp_customize->add_setting('quick_link_5_link', array(
-        'type'=>'theme_mod',
-        'default'=>'',
-        'capability'=>'edit_theme_options',
-        'transport'=>'refresh',
-        'sanitize_callback'=>'sanitize_text_field'
-    ));
-
-    $wp_customize->add_control('quick_link_5_link', array(
-        'type' => 'text',
-        'priority'=>'16',
-        'section' => 'search_option', // Add a default or your own section
-        'label' => __( 'Popular Search Link #5' ),
-        'description' => __( 'This is the link to the popular search text #5' ),
-    ));
 }
 add_action('customize_register', 'purdue_search_options');
 
@@ -255,12 +139,12 @@ add_action( 'customize_controls_enqueue_scripts', 'customizer_script' );
 function purdue_contact_options($wp_customize)
 {
     //add a new panel
-    $wp_customize->add_panel( 'contact_details', 
+    $wp_customize->add_panel( 'contact_details',
         array(
             'priority'       => 54,
             'title'            => 'Footer',
             'description'      => 'Options for editing the footer'
-        ) 
+        )
     );
 
     //add new section
@@ -277,7 +161,7 @@ function purdue_contact_options($wp_customize)
         'default' => 'Purdue University',
         'sanitize_callback' => 'sanitize_text_field',
     ) );
-        
+
     $wp_customize->add_control( 'address_line_1', array(
         'type' => 'text',
         'section' => 'contact_information', // Add a default or your own section
@@ -291,7 +175,7 @@ function purdue_contact_options($wp_customize)
         'default' => '610 Purdue Mall',
         'sanitize_callback' => 'sanitize_text_field',
     ) );
-        
+
     $wp_customize->add_control( 'address_line_2', array(
         'type' => 'text',
         'section' => 'contact_information', // Add a default or your own section
@@ -304,7 +188,7 @@ function purdue_contact_options($wp_customize)
         'default' => '',
         'sanitize_callback' => 'sanitize_text_field',
     ) );
-        
+
     $wp_customize->add_control( 'address_line_3', array(
         'type' => 'text',
         'section' => 'contact_information', // Add a default or your own section
@@ -317,7 +201,7 @@ function purdue_contact_options($wp_customize)
         'default' => 'West Lafayette',
         'sanitize_callback' => 'sanitize_text_field',
     ) );
-        
+
     $wp_customize->add_control( 'city', array(
         'type' => 'text',
         'section' => 'contact_information', // Add a default or your own section
@@ -331,7 +215,7 @@ function purdue_contact_options($wp_customize)
         'default' => 'IN',
         'sanitize_callback' => 'sanitize_text_field',
     ) );
-        
+
     $wp_customize->add_control( 'state', array(
         'type' => 'text',
         'section' => 'contact_information', // Add a default or your own section
@@ -345,7 +229,7 @@ function purdue_contact_options($wp_customize)
         'default' => '47907',
         'sanitize_callback' => 'sanitize_text_field',
     ) );
-        
+
     $wp_customize->add_control( 'zipcode', array(
         'type' => 'text',
         'section' => 'contact_information', // Add a default or your own section
@@ -359,7 +243,7 @@ function purdue_contact_options($wp_customize)
         'default' => '765-494-4600',
         'sanitize_callback' => 'sanitize_text_field',
     ) );
-        
+
     $wp_customize->add_control( 'phone_number', array(
         'type' => 'text',
         'section' => 'contact_information', // Add a default or your own section
@@ -373,7 +257,7 @@ function purdue_contact_options($wp_customize)
         'default' => 'https://www.purdue.edu/purdue/contact-us/index.php',
         'sanitize_callback' => 'sanitize_text_field',
     ) );
-        
+
     $wp_customize->add_control( 'email_address', array(
         'type' => 'text',
         'section' => 'contact_information', // Add a default or your own section
@@ -395,7 +279,7 @@ function purdue_contact_options($wp_customize)
         'default' => 'https://www.facebook.com/PurdueUniversity/',
         'sanitize_callback' => 'sanitize_text_field',
     ) );
-        
+
     $wp_customize->add_control( 'facebook', array(
         'type' => 'text',
         'section' => 'social_medias', // Add a default or your own section
@@ -409,7 +293,7 @@ function purdue_contact_options($wp_customize)
         'default' => 'https://www.twitter.com/LifeAtPurdue',
         'sanitize_callback' => 'sanitize_text_field',
     ) );
-        
+
     $wp_customize->add_control( 'twitter', array(
         'type' => 'text',
         'section' => 'social_medias', // Add a default or your own section
@@ -423,7 +307,7 @@ function purdue_contact_options($wp_customize)
         'default' => 'https://www.instagram.com/lifeatpurdue/',
         'sanitize_callback' => 'sanitize_text_field',
     ) );
-        
+
     $wp_customize->add_control( 'instagram', array(
         'type' => 'text',
         'section' => 'social_medias', // Add a default or your own section
@@ -437,7 +321,7 @@ function purdue_contact_options($wp_customize)
         'default' => 'https://www.snapchat.com/add/lifeatpurdue',
         'sanitize_callback' => 'sanitize_text_field',
     ) );
-        
+
     $wp_customize->add_control( 'snapchat', array(
         'type' => 'text',
         'section' => 'social_medias', // Add a default or your own section
@@ -451,7 +335,7 @@ function purdue_contact_options($wp_customize)
         'default' => 'https://www.linkedin.com/edu/purdue-university-18357',
         'sanitize_callback' => 'sanitize_text_field',
     ) );
-        
+
     $wp_customize->add_control( 'linkedin', array(
         'type' => 'text',
         'section' => 'social_medias', // Add a default or your own section
@@ -465,7 +349,7 @@ function purdue_contact_options($wp_customize)
         'default' => 'https://www.youtube.com/purdueuniversity',
         'sanitize_callback' => 'sanitize_text_field',
     ) );
-        
+
     $wp_customize->add_control( 'youtube', array(
         'type' => 'text',
         'section' => 'social_medias', // Add a default or your own section
@@ -496,7 +380,7 @@ function purdue_contact_options($wp_customize)
             )
         )
     );
-    
+
 }
 add_action('customize_register', 'purdue_contact_options');
 function my_customize_sanitize_footer_image($input)
@@ -620,7 +504,7 @@ function header_button_register($wp_customize) {
         'default'           => '',
         'sanitize_callback' => 'sanitize_text_field',
 		'transport' => 'refresh'
-    ));     
+    ));
 
     $wp_customize->add_control('header_button_new_tab', array(
         'label' => __('Open link in new tab?', 'purdue-home-theme'),
@@ -746,11 +630,11 @@ function youtube_future_to_publish_only( $new_status, $old_status, $post ) {
 	if ( ( 'publish' === $new_status && 'future' === $old_status ) ) {
 		global $wpdb;
 		$post_meta_table	= $wpdb->prefix . "postmeta";
-		$wpdb->query( $wpdb->prepare( "DELETE FROM " . $post_meta_table . " 
-			WHERE post_id = '%d' 
-			AND meta_key LIKE '_oembed_%' 
-			AND meta_value LIKE '{{unknown}}';", 
-			absint( $post->ID ) 
+		$wpdb->query( $wpdb->prepare( "DELETE FROM " . $post_meta_table . "
+			WHERE post_id = '%d'
+			AND meta_key LIKE '_oembed_%'
+			AND meta_value LIKE '{{unknown}}';",
+			absint( $post->ID )
 		) );
 	}
 }
@@ -805,11 +689,11 @@ function clear_transient_on_post_save($post_id) {
     global $wpdb;
 
     $transients = $wpdb->get_results(
-        "SELECT option_name, option_value 
-         FROM $wpdb->options 
+        "SELECT option_name, option_value
+         FROM $wpdb->options
          WHERE option_name LIKE '\_transient\_%'"
     );
-    
+
     $pattern = '/filtered_posts/';
 
     foreach($transients as $transient){
@@ -819,10 +703,10 @@ function clear_transient_on_post_save($post_id) {
         if ( strpos( $transient_name, '_transient_' ) === 0 ) {
             $transient_key = substr( $transient_name, strlen('_transient_') );
 
-            if(preg_match($pattern, $transient_key)){    
-                
+            if(preg_match($pattern, $transient_key)){
+
                 delete_transient( $transient_key );
-    
+
             }
         }
     }
@@ -844,7 +728,7 @@ $oldPlugins = array(
 );
 
 foreach ( $oldPlugins as $plugin ) {
-    
+
     if ( is_plugin_active( $plugin ) ) {
 
        deactivate_plugins( $plugin );
@@ -852,7 +736,7 @@ foreach ( $oldPlugins as $plugin ) {
         $plugin_name = ( $plugin === 'purdue-blocks/purdue-blocks.php' ) ? 'Purdue Blocks' : 'Bulma Blocks';
 
         add_action( 'admin_notices', function() use ( $plugin_name ) {
-                
+
             echo '<div class="notice notice-error"><p>' . sprintf( __( 'The %s plugin is not compatible with the Purdue New Theme and has been deactivated. Please remove it from your plugins list.', 'purdue-home-theme' ), esc_html( $plugin_name ) ) . '</p></div>';
         } );
     }

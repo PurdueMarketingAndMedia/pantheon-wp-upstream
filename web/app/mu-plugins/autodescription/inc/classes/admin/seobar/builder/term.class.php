@@ -10,24 +10,25 @@ namespace The_SEO_Framework\Admin\SEOBar\Builder;
 
 use const The_SEO_Framework\ROBOTS_ASSERT;
 
+use function The_SEO_Framework\flag;
+
 use The_SEO_Framework\{
+	Admin\SEOBar\Builder,
 	Data,
 	Data\Filter\Sanitize,
 	Meta,
 	RobotsTXT,
-	Admin\SEOBar\Builder,
 };
 use The_SEO_Framework\Helper\{
-	Guidelines,
 	Format\Strings,
-	Query,
+	Guidelines,
 	Migrate,
 	Taxonomy,
 };
 
 /**
  * The SEO Framework plugin
- * Copyright (C) 2019 - 2025 Sybre Waaijer, CyberWire B.V. (https://cyberwire.nl/)
+ * Copyright (C) 2019 - 2026 Sybre Waaijer, CyberWire B.V. (https://cyberwire.nl/)
  *
  * This program is free software: you can redistribute it and/or modify
  * it under the terms of the GNU General Public License version 3 as published
@@ -55,11 +56,27 @@ use The_SEO_Framework\Helper\{
 final class Term extends Main {
 
 	/**
+	 * @since 5.2.2
+	 * @var string The SEO Bar query type handled by this builder.
+	 */
+	public const TYPE = 'term';
+
+	/**
 	 * @since 4.0.0
+	 * @since 5.2.2 Now controls regular assessments only.
 	 * @abstract
-	 * @var array All known tests.
+	 * @var string[] The regular test names.
 	 */
 	public static $tests = [ 'title', 'description', 'indexing', 'following', 'archiving', 'redirect' ];
+
+	/**
+	 * @since 5.2.2
+	 * @var array<string,string> Blocking assessment method names in evaluation order.
+	 */
+	protected const BLOCKING_TESTS = [
+		'urlconflict' => 'test_urlconflict',
+		'redirect'    => 'test_blocking_redirect',
+	];
 
 	/**
 	 * Primes the cache.
@@ -68,11 +85,12 @@ final class Term extends Main {
 	 * @abstract
 	 */
 	protected function prime_cache() {
+
 		// phpcs:disable PEAR.Functions.FunctionCallSignature.Indent -- False negative.
 		static::get_cache( 'general/i18n/textsizeguidelines' )
 			or static::set_cache(
 				'general/i18n/textsizeguidelines',
-				Guidelines::get_text_size_guidelines_i18n()
+				Guidelines::get_text_size_guidelines_i18n(),
 			);
 
 		static::get_cache( 'general/detect/robotsglobal' )
@@ -139,18 +157,6 @@ final class Term extends Main {
 	}
 
 	/**
-	 * Tests for blocking redirection.
-	 *
-	 * @since 4.0.0
-	 * @abstract
-	 *
-	 * @return bool True if there's a blocking redirect, false otherwise.
-	 */
-	protected function has_blocking_redirect() {
-		return ! empty( $this->query_cache['meta']['redirect'] );
-	}
-
-	/**
 	 * Runs title tests.
 	 *
 	 * @since 4.0.0
@@ -161,73 +167,75 @@ final class Term extends Main {
 	 * @return array $item {
 	 *     The SEO Bar title item.
 	 *
-	 *     @type string $symbol The displayed symbol that identifies your bar.
-	 *     @type string $title  The title of the assessment.
-	 *     @type int    $status Power of two. See SEOBar's class constants.
-	 *     @type string $reason The final assessment: The reason for the $status. The latest state-changing reason is used.
-	 *     @type string $assess The assessments on why the reason is set. Keep it short and concise!
-	 *                          Does not accept HTML for performant ARIA support.
+	 *     @type string    $symbol The displayed symbol that identifies your bar.
+	 *     @type string    $title  The title of the assessment.
+	 *     @type int <bit> $status See `STATE_*` class constants.
+	 *     @type string    $reason The final assessment: The reason for the $status. The latest state-changing reason is used.
+	 *     @type string[]  $assess The assessments on why the reason is set. Keep it short and concise!
+	 *                             Does not accept HTML for performant ARIA support.
 	 * }
 	 */
 	protected function test_title() {
 
-		$cache = static::get_cache( 'term/title/defaults' ) ?: static::set_cache(
-			'term/title/defaults',
-			[
-				'params'   => [
-					'untitled'        => Meta\Title::get_untitled_title(),
-					'blogname_quoted' => preg_quote(
-						Sanitize::normalize_metadata_content_for_strcmp( Data\Blog::get_public_blog_name() ),
-						'/',
-					),
-					/* translators: 1 = An assessment, 2 = Disclaimer, e.g. "take it with a grain of salt" */
-					'disclaim'        => \__( '%1$s (%2$s)', 'autodescription' ),
-					'estimated'       => \__( 'Estimated from the number of characters found. The pixel counter asserts the true length.', 'autodescription' ),
-				],
-				'assess'   => [
-					'empty'      => \__( 'No title could be fetched.', 'autodescription' ),
-					'untitled'   => \sprintf(
-						/* translators: %s = "Untitled" */
-						\__( 'No title could be fetched, "%s" is used instead.', 'autodescription' ),
-						Meta\Title::get_untitled_title(),
-					),
-					'prefixed'   => \__( 'A term label prefix is automatically added which increases the length.', 'autodescription' ),
-					'branding'   => [
-						'not'       => \__( "It's not branded. Search engines may ignore your title. Consider adding back the site title.", 'autodescription' ),
-						'manual'    => \__( "It's manually branded.", 'autodescription' ),
-						'automatic' => \__( "It's automatically branded.", 'autodescription' ),
+		$cache =
+			   static::get_cache( 'term/title/defaults' )
+			?? static::set_cache(
+				'term/title/defaults',
+				[
+					'params'   => [
+						'untitled'        => Meta\Title::get_untitled_title(),
+						'blogname_quoted' => preg_quote(
+							Sanitize::normalize_metadata_content_for_strcmp( Data\Blog::get_public_blog_name() ),
+							'/',
+						),
+						/* translators: 1 = An assessment, 2 = Disclaimer, e.g. "take it with a grain of salt" */
+						'disclaim'        => \__( '%1$s (%2$s)', 'autodescription' ),
+						'estimated'       => \__( 'Estimated from the number of characters found. The pixel counter asserts the true length.', 'autodescription' ),
 					],
-					'duplicated' => \__( 'The site title is found multiple times.', 'autodescription' ),
-					'syntax'     => \__( "Markup syntax was found that isn't transformed. Consider rewriting the custom title.", 'autodescription' ),
-				],
-				'reason'   => [
-					'incomplete' => \__( 'Incomplete.', 'autodescription' ),
-					'duplicated' => \__( 'The branding is repeated.', 'autodescription' ),
-					'notbranded' => \__( 'Not branded.', 'autodescription' ),
-					'syntax'     => \__( 'Found markup syntax.', 'autodescription' ),
-				],
-				'defaults' => [
-					'generated' => [
-						'symbol' => \_x( 'TG', 'Title Generated', 'autodescription' ),
-						'title'  => \__( 'Title, generated', 'autodescription' ),
-						'status' => Builder::STATE_GOOD,
-						'reason' => \__( 'Automatically generated.', 'autodescription' ),
-						'assess' => [
-							'base' => \__( "It's built from the term name.", 'autodescription' ),
+					'assess'   => [
+						'empty'      => \__( 'No title could be fetched.', 'autodescription' ),
+						'untitled'   => \sprintf(
+							/* translators: %s = "Untitled" */
+							\__( 'No title could be fetched, "%s" is used instead.', 'autodescription' ),
+							Meta\Title::get_untitled_title(),
+						),
+						'prefixed'   => \__( 'A term label prefix is automatically added which increases the length.', 'autodescription' ),
+						'branding'   => [
+							'not'       => \__( "It's not branded. Search engines may ignore your title. Consider adding back the site title.", 'autodescription' ),
+							'manual'    => \__( "It's manually branded.", 'autodescription' ),
+							'automatic' => \__( "It's automatically branded.", 'autodescription' ),
+						],
+						'duplicated' => \__( 'The site title is found multiple times.', 'autodescription' ),
+						'syntax'     => \__( "Markup syntax was found that isn't transformed. Consider rewriting the custom title.", 'autodescription' ),
+					],
+					'reason'   => [
+						'incomplete' => \__( 'Incomplete.', 'autodescription' ),
+						'duplicated' => \__( 'The branding is repeated.', 'autodescription' ),
+						'notbranded' => \__( 'Not branded.', 'autodescription' ),
+						'syntax'     => \__( 'Found markup syntax.', 'autodescription' ),
+					],
+					'defaults' => [
+						'generated' => [
+							'symbol' => \_x( 'TG', 'Title Generated', 'autodescription' ),
+							'title'  => \__( 'Title, generated', 'autodescription' ),
+							'status' => Builder::STATE_GOOD,
+							'reason' => \__( 'Automatically generated.', 'autodescription' ),
+							'assess' => [
+								'base' => \__( "It's built from the term name.", 'autodescription' ),
+							],
+						],
+						'custom'    => [
+							'symbol' => \_x( 'T', 'Title', 'autodescription' ),
+							'title'  => \__( 'Title', 'autodescription' ),
+							'status' => Builder::STATE_GOOD,
+							'reason' => \__( 'Obtained from term SEO meta input.', 'autodescription' ),
+							'assess' => [
+								'base' => \__( "It's built from term SEO meta input.", 'autodescription' ),
+							],
 						],
 					],
-					'custom'    => [
-						'symbol' => \_x( 'T', 'Title', 'autodescription' ),
-						'title'  => \__( 'Title', 'autodescription' ),
-						'status' => Builder::STATE_GOOD,
-						'reason' => \__( 'Obtained from term SEO meta input.', 'autodescription' ),
-						'assess' => [
-							'base' => \__( "It's built from term SEO meta input.", 'autodescription' ),
-						],
-					],
 				],
-			],
-		);
+			);
 
 		$generator_args = [
 			'id'  => static::$query['id'],
@@ -319,7 +327,7 @@ final class Term extends Main {
 		$title_len = mb_strlen( $strcmp_title );
 
 		$guidelines      = Guidelines::get_text_size_guidelines(
-			$this->query_cache['states']['locale']
+			$this->query_cache['states']['locale'],
 		)['title']['search']['chars'];
 		$guidelines_i18n = static::get_cache( 'general/i18n/textsizeguidelines' );
 
@@ -362,72 +370,72 @@ final class Term extends Main {
 	 * @return array $item {
 	 *     The SEO Bar description item.
 	 *
-	 *     @type string $symbol The displayed symbol that identifies your bar.
-	 *     @type string $title  The title of the assessment.
-	 *     @type int    $status Power of two. See SEOBar's class constants.
-	 *     @type string $reason The final assessment: The reason for the $status. The latest state-changing reason is used.
-	 *     @type string $assess The assessments on why the reason is set. Keep it short and concise!
-	 *                          Does not accept HTML for performant ARIA support.
+	 *     @type string    $symbol The displayed symbol that identifies your bar.
+	 *     @type string    $title  The title of the assessment.
+	 *     @type int <bit> $status See `STATE_*` class constants.
+	 *     @type string    $reason The final assessment: The reason for the $status. The latest state-changing reason is used.
+	 *     @type string[]  $assess The assessments on why the reason is set. Keep it short and concise!
+	 *                             Does not accept HTML for performant ARIA support.
 	 * }
 	 */
 	protected function test_description() {
 
-		$cache = static::get_cache( 'term/description/defaults' ) ?: static::set_cache(
-			'term/description/defaults',
-			[
-				'params'   => [
-					/* translators: 1 = An assessment, 2 = Disclaimer, e.g. "take it with a grain of salt" */
-					'disclaim'   => \__( '%1$s (%2$s)', 'autodescription' ),
-					'estimated'  => \__( 'Estimated from the number of characters found. The pixel counter asserts the true length.', 'autodescription' ),
-					/**
-					 * @since 2.6.0
-					 * @param int $short_word_length The minimum stringlength of words to find as dupes.
-					 */
-					'dupe_short' => (int) \apply_filters( 'the_seo_framework_bother_me_desc_length', 3 ),
-				],
-				'assess'   => [
-					'empty'  => \__( 'No description could be generated.', 'autodescription' ),
-					/* translators: %s = list of repeated words */
-					'dupes'  => \__( 'Found repeated words: %s', 'autodescription' ),
-					'syntax' => \__( "Markup syntax was found that isn't transformed. Consider rewriting the custom description.", 'autodescription' ),
-				],
-				'reason'   => [
-					'empty'         => \__( 'Empty.', 'autodescription' ),
-					'founddupe'     => \__( 'Found repeated words.', 'autodescription' ),
-					'foundmanydupe' => \__( 'Found too many repeated words.', 'autodescription' ),
-					'syntax'        => \__( 'Found markup syntax.', 'autodescription' ),
-				],
-				'defaults' => [
-					'generated'   => [
-						'symbol' => \_x( 'DG', 'Description Generated', 'autodescription' ),
-						'title'  => \__( 'Description, generated', 'autodescription' ),
-						'status' => Builder::STATE_GOOD,
-						'reason' => \__( 'Automatically generated.', 'autodescription' ),
-						'assess' => [
-							'base' => \__( "It's built from the term description field.", 'autodescription' ),
+		$cache =
+			   static::get_cache( 'term/description/defaults' )
+			?? static::set_cache(
+				'term/description/defaults',
+				[
+					'params'   => [
+						/* translators: 1 = An assessment, 2 = Disclaimer, e.g. "take it with a grain of salt" */
+						'disclaim'   => \__( '%1$s (%2$s)', 'autodescription' ),
+						'estimated'  => \__( 'Estimated from the number of characters found. The pixel counter asserts the true length.', 'autodescription' ),
+						/**
+						 * @since 2.6.0
+						 * @param int $short_word_length The minimum string length of words to find as dupes.
+						 */
+						'dupe_short' => (int) \apply_filters( 'the_seo_framework_bother_me_desc_length', 3 ),
+					],
+					'assess'   => [
+						'empty'  => \__( 'No description could be generated.', 'autodescription' ),
+						'syntax' => \__( "Markup syntax was found that isn't transformed. Consider rewriting the custom description.", 'autodescription' ),
+					],
+					'reason'   => [
+						'empty'         => \__( 'Empty.', 'autodescription' ),
+						'founddupe'     => \__( 'Found repeated words.', 'autodescription' ),
+						'foundmanydupe' => \__( 'Found too many repeated words.', 'autodescription' ),
+						'syntax'        => \__( 'Found markup syntax.', 'autodescription' ),
+					],
+					'defaults' => [
+						'generated'   => [
+							'symbol' => \_x( 'DG', 'Description Generated', 'autodescription' ),
+							'title'  => \__( 'Description, generated', 'autodescription' ),
+							'status' => Builder::STATE_GOOD,
+							'reason' => \__( 'Automatically generated.', 'autodescription' ),
+							'assess' => [
+								'base' => \__( "It's built from the term description field.", 'autodescription' ),
+							],
+						],
+						'emptynoauto' => [
+							'symbol' => \_x( 'D', 'Description', 'autodescription' ),
+							'title'  => \__( 'Description', 'autodescription' ),
+							'status' => Builder::STATE_UNKNOWN,
+							'reason' => \__( 'Empty.', 'autodescription' ),
+							'assess' => [
+								'noauto' => \__( 'No term description is set.', 'autodescription' ),
+							],
+						],
+						'custom'      => [
+							'symbol' => \_x( 'D', 'Description', 'autodescription' ),
+							'title'  => \__( 'Description', 'autodescription' ),
+							'status' => Builder::STATE_GOOD,
+							'reason' => \__( 'Obtained from the term SEO meta input.', 'autodescription' ),
+							'assess' => [
+								'base' => \__( "It's built from the term SEO meta input.", 'autodescription' ),
+							],
 						],
 					],
-					'emptynoauto' => [
-						'symbol' => \_x( 'D', 'Description', 'autodescription' ),
-						'title'  => \__( 'Description', 'autodescription' ),
-						'status' => Builder::STATE_UNKNOWN,
-						'reason' => \__( 'Empty.', 'autodescription' ),
-						'assess' => [
-							'noauto' => \__( 'No term description is set.', 'autodescription' ),
-						],
-					],
-					'custom'      => [
-						'symbol' => \_x( 'D', 'Description', 'autodescription' ),
-						'title'  => \__( 'Description', 'autodescription' ),
-						'status' => Builder::STATE_GOOD,
-						'reason' => \__( 'Obtained from the term SEO meta input.', 'autodescription' ),
-						'assess' => [
-							'base' => \__( "It's built from the term SEO meta input.", 'autodescription' ),
-						],
-					],
 				],
-			],
-		);
+			);
 
 		$generator_args = [
 			'id'  => static::$query['id'],
@@ -475,7 +483,10 @@ final class Term extends Main {
 		}
 
 		// Fetch words that are outputted more than 3 times.
-		$repeated_words = Strings::get_word_count( $desc, [ 'short_word_length' => $cache['params']['dupe_short'] ] );
+		$repeated_words = Strings::get_word_count(
+			$desc,
+			[ 'short_word_length' => $cache['params']['dupe_short'] ],
+		);
 
 		if ( $repeated_words ) {
 			$dupes = [];
@@ -486,8 +497,8 @@ final class Term extends Main {
 				$dupes[] = \sprintf(
 					/* translators: 1: Word found, 2: Occurrences */
 					\esc_attr__( '&#8220;%1$s&#8221; is used %2$d times.', 'autodescription' ),
-					\esc_attr( key( $_repeated_word ) ),
-					reset( $_repeated_word ), // escaped in sprintf %d.
+					\esc_attr( array_key_first( $_repeated_word ) ),
+					array_first( $_repeated_word ), // escaped in sprintf %d.
 				);
 			}
 
@@ -501,6 +512,7 @@ final class Term extends Main {
 				// This must be resolved.
 				$item['reason'] = $cache['reason']['foundmanydupe'];
 				$item['status'] = Builder::STATE_BAD;
+
 				return $item;
 			} else {
 				$item['reason'] = $cache['reason']['founddupe'];
@@ -509,7 +521,7 @@ final class Term extends Main {
 		}
 
 		$guidelines      = Guidelines::get_text_size_guidelines(
-			$this->query_cache['states']['locale']
+			$this->query_cache['states']['locale'],
 		)['description']['search']['chars'];
 		$guidelines_i18n = static::get_cache( 'general/i18n/textsizeguidelines' );
 
@@ -554,59 +566,61 @@ final class Term extends Main {
 	 * @return array $item {
 	 *     The SEO Bar robots indexing item.
 	 *
-	 *     @type string $symbol The displayed symbol that identifies your bar.
-	 *     @type string $title  The title of the assessment.
-	 *     @type int    $status Power of two. See SEOBar's class constants.
-	 *     @type string $reason The final assessment: The reason for the $status. The latest state-changing reason is used.
-	 *     @type string $assess The assessments on why the reason is set. Keep it short and concise!
-	 *                          Does not accept HTML for performant ARIA support.
+	 *     @type string    $symbol The displayed symbol that identifies your bar.
+	 *     @type string    $title  The title of the assessment.
+	 *     @type int <bit> $status See `STATE_*` class constants.
+	 *     @type string    $reason The final assessment: The reason for the $status. The latest state-changing reason is used.
+	 *     @type string[]  $assess The assessments on why the reason is set. Keep it short and concise!
+	 *                             Does not accept HTML for performant ARIA support.
 	 * }
 	 */
 	protected function test_indexing() {
 
-		$cache = static::get_cache( 'term/indexing/defaults' ) ?: static::set_cache(
-			'term/indexing/defaults',
-			[
-				'params'   => [],
-				'assess'   => [
-					'robotstxt'     => \__( 'The robots.txt file is nonstandard, and may still direct search engines differently.', 'autodescription' ),
-					'notpublic'     => \__( 'WordPress discourages crawling via the Reading Settings.', 'autodescription' ),
-					'site'          => \__( 'Indexing is discouraged for the whole site at the SEO Settings screen.', 'autodescription' ),
-					'posttypes'     => \__( 'Indexing is discouraged for all bound post types to this term at the SEO Settings screen.', 'autodescription' ),
-					'taxonomy'      => \__( 'Indexing is discouraged for this taxonomy at the SEO Settings screen.', 'autodescription' ),
-					'override'      => \__( 'The term SEO meta input overrides the indexing state.', 'autodescription' ),
-					'empty'         => \__( 'No posts are attached to this term, so indexing is disabled.', 'autodescription' ),
-					'emptyoverride' => \__( 'No posts are attached to this term, so indexing should be disabled.', 'autodescription' ),
-					'canonicalurl'  => \__( 'A custom canonical URL is set that points to another page.', 'autodescription' ),
-				],
-				'reason'   => [
-					'notpublic'     => \__( 'WordPress overrides the robots directive.', 'autodescription' ),
-					'empty'         => \__( 'The term is empty.', 'autodescription' ),
-					'emptyoverride' => \__( 'The term is empty yet still indexed.', 'autodescription' ),
-					'canonicalurl'  => \__( 'The canonical URL points to another page.', 'autodescription' ),
-				],
-				'defaults' => [
-					'index'   => [
-						'symbol' => \_x( 'I', 'Indexing', 'autodescription' ),
-						'title'  => \__( 'Indexing', 'autodescription' ),
-						'status' => Builder::STATE_GOOD,
-						'reason' => \__( 'Term may be indexed.', 'autodescription' ),
-						'assess' => [
-							'base' => \__( 'The robots meta tag allows indexing.', 'autodescription' ),
+		$cache =
+			   static::get_cache( 'term/indexing/defaults' )
+			?? static::set_cache(
+				'term/indexing/defaults',
+				[
+					'params'   => [],
+					'assess'   => [
+						'robotstxt'     => \__( 'The robots.txt file is nonstandard, and may still direct search engines differently.', 'autodescription' ),
+						'notpublic'     => \__( 'WordPress discourages crawling via the Reading Settings.', 'autodescription' ),
+						'site'          => \__( 'Indexing is discouraged for the whole site at the SEO Settings screen.', 'autodescription' ),
+						'posttypes'     => \__( 'Indexing is discouraged for all bound post types to this term at the SEO Settings screen.', 'autodescription' ),
+						'taxonomy'      => \__( 'Indexing is discouraged for this taxonomy at the SEO Settings screen.', 'autodescription' ),
+						'override'      => \__( 'The term SEO meta input overrides the indexing state.', 'autodescription' ),
+						'empty'         => \__( 'No posts are attached to this term, so indexing is disabled.', 'autodescription' ),
+						'emptyoverride' => \__( 'No posts are attached to this term, so indexing should be disabled.', 'autodescription' ),
+						'canonicalurl'  => \__( 'A custom canonical URL is set that points to another page.', 'autodescription' ),
+					],
+					'reason'   => [
+						'notpublic'     => \__( 'WordPress overrides the robots directive.', 'autodescription' ),
+						'empty'         => \__( 'The term is empty.', 'autodescription' ),
+						'emptyoverride' => \__( 'The term is empty yet still indexed.', 'autodescription' ),
+						'canonicalurl'  => \__( 'The canonical URL points to another page.', 'autodescription' ),
+					],
+					'defaults' => [
+						'index'   => [
+							'symbol' => \_x( 'I', 'Indexing', 'autodescription' ),
+							'title'  => \__( 'Indexing', 'autodescription' ),
+							'status' => Builder::STATE_GOOD,
+							'reason' => \__( 'Term may be indexed.', 'autodescription' ),
+							'assess' => [
+								'base' => \__( 'The robots meta tag allows indexing.', 'autodescription' ),
+							],
+						],
+						'noindex' => [
+							'symbol' => \_x( 'I', 'Indexing', 'autodescription' ),
+							'title'  => \__( 'Indexing', 'autodescription' ),
+							'status' => Builder::STATE_UNKNOWN,
+							'reason' => \__( 'Term may not be indexed.', 'autodescription' ),
+							'assess' => [
+								'base' => \__( 'The robots meta tag does not allow indexing.', 'autodescription' ),
+							],
 						],
 					],
-					'noindex' => [
-						'symbol' => \_x( 'I', 'Indexing', 'autodescription' ),
-						'title'  => \__( 'Indexing', 'autodescription' ),
-						'status' => Builder::STATE_UNKNOWN,
-						'reason' => \__( 'Term may not be indexed.', 'autodescription' ),
-						'assess' => [
-							'base' => \__( 'The robots meta tag does not allow indexing.', 'autodescription' ),
-						],
-					],
 				],
-			],
-		);
+			);
 
 		$robots_global = static::get_cache( 'general/detect/robotsglobal' );
 
@@ -641,6 +655,7 @@ final class Term extends Main {
 		foreach ( $this->query_cache['states']['posttypes'] as $_post_type ) {
 			$_post_type_noindex_set[] = ! empty( $robots_global['posttype']['noindex'][ $_post_type ] );
 		}
+
 		if ( ! \in_array( false, $_post_type_noindex_set, true ) ) {
 			// Status is already set.
 			$item['assess']['posttypes'] = $cache['assess']['posttypes'];
@@ -669,6 +684,7 @@ final class Term extends Main {
 				'id'  => static::$query['id'],
 				'tax' => static::$query['tax'],
 			] );
+
 			if ( $permalink !== $canonical ) {
 				$item['status'] = Builder::STATE_UNKNOWN;
 				$item['reason'] = $cache['reason']['canonicalurl'];
@@ -710,54 +726,56 @@ final class Term extends Main {
 	 * @return array $item {
 	 *     The SEO Bar robots following item.
 	 *
-	 *     @type string $symbol The displayed symbol that identifies your bar.
-	 *     @type string $title  The title of the assessment.
-	 *     @type int    $status Power of two. See SEOBar's class constants.
-	 *     @type string $reason The final assessment: The reason for the $status. The latest state-changing reason is used.
-	 *     @type string $assess The assessments on why the reason is set. Keep it short and concise!
-	 *                          Does not accept HTML for performant ARIA support.
+	 *     @type string    $symbol The displayed symbol that identifies your bar.
+	 *     @type string    $title  The title of the assessment.
+	 *     @type int <bit> $status See `STATE_*` class constants.
+	 *     @type string    $reason The final assessment: The reason for the $status. The latest state-changing reason is used.
+	 *     @type string[]  $assess The assessments on why the reason is set. Keep it short and concise!
+	 *                             Does not accept HTML for performant ARIA support.
 	 * }
 	 */
 	protected function test_following() {
 
-		$cache = static::get_cache( 'term/following/defaults' ) ?: static::set_cache(
-			'term/following/defaults',
-			[
-				'params'   => [],
-				'assess'   => [
-					'robotstxt' => \__( 'The robots.txt file is nonstandard, and may still direct search engines differently.', 'autodescription' ),
-					'notpublic' => \__( 'WordPress discourages crawling via the Reading Settings.', 'autodescription' ),
-					'site'      => \__( 'Link following is discouraged for the whole site at the SEO Settings screen.', 'autodescription' ),
-					'posttypes' => \__( 'Link following is discouraged for all bound post types to this term at the SEO Settings screen.', 'autodescription' ),
-					'taxonomy'  => \__( 'Link following is discouraged for this taxonomy at the SEO Settings screen.', 'autodescription' ),
-					'override'  => \__( 'The term SEO meta input overrides the link following state.', 'autodescription' ),
-					'noindex'   => \__( 'The term may not be indexed, this may also discourage link following.', 'autodescription' ),
-				],
-				'reason'   => [
-					'notpublic' => \__( 'WordPress overrides the robots directive.', 'autodescription' ),
-				],
-				'defaults' => [
-					'follow'   => [
-						'symbol' => \_x( 'F', 'Following', 'autodescription' ),
-						'title'  => \__( 'Following', 'autodescription' ),
-						'status' => Builder::STATE_GOOD,
-						'reason' => \__( 'Term links may be followed.', 'autodescription' ),
-						'assess' => [
-							'base' => \__( 'The robots meta tag allows link following.', 'autodescription' ),
+		$cache =
+			   static::get_cache( 'term/following/defaults' )
+			?? static::set_cache(
+				'term/following/defaults',
+				[
+					'params'   => [],
+					'assess'   => [
+						'robotstxt' => \__( 'The robots.txt file is nonstandard, and may still direct search engines differently.', 'autodescription' ),
+						'notpublic' => \__( 'WordPress discourages crawling via the Reading Settings.', 'autodescription' ),
+						'site'      => \__( 'Link following is discouraged for the whole site at the SEO Settings screen.', 'autodescription' ),
+						'posttypes' => \__( 'Link following is discouraged for all bound post types to this term at the SEO Settings screen.', 'autodescription' ),
+						'taxonomy'  => \__( 'Link following is discouraged for this taxonomy at the SEO Settings screen.', 'autodescription' ),
+						'override'  => \__( 'The term SEO meta input overrides the link following state.', 'autodescription' ),
+						'noindex'   => \__( 'The term may not be indexed, this may also discourage link following.', 'autodescription' ),
+					],
+					'reason'   => [
+						'notpublic' => \__( 'WordPress overrides the robots directive.', 'autodescription' ),
+					],
+					'defaults' => [
+						'follow'   => [
+							'symbol' => \_x( 'F', 'Following', 'autodescription' ),
+							'title'  => \__( 'Following', 'autodescription' ),
+							'status' => Builder::STATE_GOOD,
+							'reason' => \__( 'Term links may be followed.', 'autodescription' ),
+							'assess' => [
+								'base' => \__( 'The robots meta tag allows link following.', 'autodescription' ),
+							],
+						],
+						'nofollow' => [
+							'symbol' => \_x( 'F', 'Following', 'autodescription' ),
+							'title'  => \__( 'Following', 'autodescription' ),
+							'status' => Builder::STATE_UNKNOWN,
+							'reason' => \__( 'Term links may not be followed.', 'autodescription' ),
+							'assess' => [
+								'base' => \__( 'The robots meta tag does not allow link following.', 'autodescription' ),
+							],
 						],
 					],
-					'nofollow' => [
-						'symbol' => \_x( 'F', 'Following', 'autodescription' ),
-						'title'  => \__( 'Following', 'autodescription' ),
-						'status' => Builder::STATE_UNKNOWN,
-						'reason' => \__( 'Term links may not be followed.', 'autodescription' ),
-						'assess' => [
-							'base' => \__( 'The robots meta tag does not allow link following.', 'autodescription' ),
-						],
-					],
 				],
-			],
-		);
+			);
 
 		$robots_global = static::get_cache( 'general/detect/robotsglobal' );
 
@@ -792,6 +810,7 @@ final class Term extends Main {
 		foreach ( $this->query_cache['states']['posttypes'] as $_post_type ) {
 			$_post_type_nofollow_set[] = ! empty( $robots_global['posttype']['nofollow'][ $_post_type ] );
 		}
+
 		if ( ! \in_array( false, $_post_type_nofollow_set, true ) ) {
 			// Status is already set.
 			$item['assess']['posttypes'] = $cache['assess']['posttypes'];
@@ -835,54 +854,56 @@ final class Term extends Main {
 	 * @return array $item {
 	 *     The SEO Bar robots archiving item.
 	 *
-	 *     @type string $symbol The displayed symbol that identifies your bar.
-	 *     @type string $title  The title of the assessment.
-	 *     @type int    $status Power of two. See SEOBar's class constants.
-	 *     @type string $reason The final assessment: The reason for the $status. The latest state-changing reason is used.
-	 *     @type string $assess The assessments on why the reason is set. Keep it short and concise!
-	 *                          Does not accept HTML for performant ARIA support.
+	 *     @type string    $symbol The displayed symbol that identifies your bar.
+	 *     @type string    $title  The title of the assessment.
+	 *     @type int <bit> $status See `STATE_*` class constants.
+	 *     @type string    $reason The final assessment: The reason for the $status. The latest state-changing reason is used.
+	 *     @type string[]  $assess The assessments on why the reason is set. Keep it short and concise!
+	 *                             Does not accept HTML for performant ARIA support.
 	 * }
 	 */
 	protected function test_archiving() {
 
-		$cache = static::get_cache( 'term/archiving/defaults' ) ?: static::set_cache(
-			'term/archiving/defaults',
-			[
-				'params'   => [],
-				'assess'   => [
-					'robotstxt' => \__( 'The robots.txt file is nonstandard, and may still direct search engines differently.', 'autodescription' ),
-					'notpublic' => \__( 'WordPress discourages crawling via the Reading Settings.', 'autodescription' ),
-					'site'      => \__( 'Archiving is discouraged for the whole site at the SEO Settings screen.', 'autodescription' ),
-					'posttypes' => \__( 'Archiving is discouraged for all bound post types to this term at the SEO Settings screen.', 'autodescription' ),
-					'taxonomy'  => \__( 'Archiving is discouraged for this taxonomy at the SEO Settings screen.', 'autodescription' ),
-					'override'  => \__( 'The term SEO meta input overrides the archiving state.', 'autodescription' ),
-					'noindex'   => \__( 'The term may not be indexed, this may also discourage archiving.', 'autodescription' ),
-				],
-				'reason'   => [
-					'notpublic' => \__( 'WordPress overrides the robots directive.', 'autodescription' ),
-				],
-				'defaults' => [
-					'archive'   => [
-						'symbol' => \_x( 'A', 'Archiving', 'autodescription' ),
-						'title'  => \__( 'Archiving', 'autodescription' ),
-						'status' => Builder::STATE_GOOD,
-						'reason' => \__( 'Term may be archived.', 'autodescription' ),
-						'assess' => [
-							'base' => \__( 'The robots meta tag allows archiving.', 'autodescription' ),
+		$cache =
+			   static::get_cache( 'term/archiving/defaults' )
+			?? static::set_cache(
+				'term/archiving/defaults',
+				[
+					'params'   => [],
+					'assess'   => [
+						'robotstxt' => \__( 'The robots.txt file is nonstandard, and may still direct search engines differently.', 'autodescription' ),
+						'notpublic' => \__( 'WordPress discourages crawling via the Reading Settings.', 'autodescription' ),
+						'site'      => \__( 'Archiving is discouraged for the whole site at the SEO Settings screen.', 'autodescription' ),
+						'posttypes' => \__( 'Archiving is discouraged for all bound post types to this term at the SEO Settings screen.', 'autodescription' ),
+						'taxonomy'  => \__( 'Archiving is discouraged for this taxonomy at the SEO Settings screen.', 'autodescription' ),
+						'override'  => \__( 'The term SEO meta input overrides the archiving state.', 'autodescription' ),
+						'noindex'   => \__( 'The term may not be indexed, this may also discourage archiving.', 'autodescription' ),
+					],
+					'reason'   => [
+						'notpublic' => \__( 'WordPress overrides the robots directive.', 'autodescription' ),
+					],
+					'defaults' => [
+						'archive'   => [
+							'symbol' => \_x( 'A', 'Archiving', 'autodescription' ),
+							'title'  => \__( 'Archiving', 'autodescription' ),
+							'status' => Builder::STATE_GOOD,
+							'reason' => \__( 'Term may be archived.', 'autodescription' ),
+							'assess' => [
+								'base' => \__( 'The robots meta tag allows archiving.', 'autodescription' ),
+							],
+						],
+						'noarchive' => [
+							'symbol' => \_x( 'A', 'Archiving', 'autodescription' ),
+							'title'  => \__( 'Archiving', 'autodescription' ),
+							'status' => Builder::STATE_UNKNOWN,
+							'reason' => \__( 'Term may not be archived.', 'autodescription' ),
+							'assess' => [
+								'base' => \__( 'The robots meta tag does not allow archiving.', 'autodescription' ),
+							],
 						],
 					],
-					'noarchive' => [
-						'symbol' => \_x( 'A', 'Archiving', 'autodescription' ),
-						'title'  => \__( 'Archiving', 'autodescription' ),
-						'status' => Builder::STATE_UNKNOWN,
-						'reason' => \__( 'Term may not be archived.', 'autodescription' ),
-						'assess' => [
-							'base' => \__( 'The robots meta tag does not allow archiving.', 'autodescription' ),
-						],
-					],
 				],
-			],
-		);
+			);
 
 		$robots_global = static::get_cache( 'general/detect/robotsglobal' );
 
@@ -917,6 +938,7 @@ final class Term extends Main {
 		foreach ( $this->query_cache['states']['posttypes'] as $_post_type ) {
 			$_post_type_noarchive_set[] = ! empty( $robots_global['posttype']['noarchive'][ $_post_type ] );
 		}
+
 		if ( ! \in_array( false, $_post_type_noarchive_set, true ) ) {
 			// Status is already set.
 			$item['assess']['posttypes'] = $cache['assess']['posttypes'];
@@ -952,24 +974,51 @@ final class Term extends Main {
 	}
 
 	/**
-	 * Runs redirect tests.
+	 * Assesses a configured redirect.
+	 *
+	 * @since 5.2.2
+	 *
+	 * @return ?array The blocking assessment if a redirect is configured, otherwise null.
+	 */
+	protected function test_blocking_redirect() {
+
+		if ( empty( $this->query_cache['meta']['redirect'] ) ) return;
+
+		return static::get_cache( 'term/redirect/default/1' )
+			?? static::set_cache(
+				'term/redirect/default/1',
+				[
+					'symbol' => \_x( 'R', 'Redirect', 'autodescription' ),
+					'title'  => \__( 'Redirection', 'autodescription' ),
+					'status' => Builder::STATE_UNKNOWN,
+					'reason' => \__( 'Term redirects visitors.', 'autodescription' ),
+					'assess' => [
+						'redirect' => \__( 'All visitors and crawlers are being redirected. So, no other SEO enhancements are effective.', 'autodescription' ),
+					],
+				],
+			);
+	}
+
+	/**
+	 * Assesses a term without a redirect.
 	 *
 	 * @since 4.0.0
+	 * @since 5.2.2 Now runs only for terms without a configured redirect.
 	 *
 	 * @return array $item {
 	 *     The SEO Bar redirect item.
 	 *
-	 *     @type string $symbol The displayed symbol that identifies your bar.
-	 *     @type string $title  The title of the assessment.
-	 *     @type int    $status Power of two. See SEOBar's class constants.
-	 *     @type string $reason The final assessment: The reason for the $status. The latest state-changing reason is used.
-	 *     @type string $assess The assessments on why the reason is set. Keep it short and concise!
-	 *                          Does not accept HTML for performant ARIA support.
+	 *     @type string    $symbol The displayed symbol that identifies your bar.
+	 *     @type string    $title  The title of the assessment.
+	 *     @type int <bit> $status See `STATE_*` class constants.
+	 *     @type string    $reason The final assessment: The reason for the $status. The latest state-changing reason is used.
+	 *     @type string[]  $assess The assessments on why the reason is set. Keep it short and concise!
+	 *                             Does not accept HTML for performant ARIA support.
 	 * }
 	 */
 	protected function test_redirect() {
-		if ( empty( $this->query_cache['meta']['redirect'] ) ) {
-			return static::get_cache( 'term/redirect/default/0' ) ?: static::set_cache(
+		return static::get_cache( 'term/redirect/default/0' )
+			?? static::set_cache(
 				'term/redirect/default/0',
 				[
 					'symbol' => \_x( 'R', 'Redirect', 'autodescription' ),
@@ -984,22 +1033,69 @@ final class Term extends Main {
 					],
 				],
 			);
+	}
+
+	/**
+	 * Builds the blocking assessment when another route owns the shortened term URL.
+	 *
+	 * Reads the batch result for this row, which accounts for the designated
+	 * posts page and registered native term rewrite rules. When a redirect is
+	 * configured, the assessment notes that it remains active at the original URL.
+	 *
+	 * @since 5.2.2
+	 *
+	 * @return ?array The blocking assessment if the URL conflicts, otherwise null.
+	 */
+	protected function test_urlconflict() {
+
+		if ( ! Taxonomy\Base_URL::should_remove_taxonomy_base( static::$query['tax'] ) ) // static: use the builder's query
+			return;
+
+		$term = $this->query_cache['term'];
+
+		if ( ! $term instanceof \WP_Term ) return;
+
+		$conflicts = flag( 'term_list_url_conflicts' ) ?? [];
+
+		// A null entry means the batch already checked this term and found no conflict.
+		if ( ! \array_key_exists( $term->term_id, $conflicts ) )
+			$conflicts = Taxonomy\Base_URL\Conflicts::get_term_url_conflicts( [ $term ] );
+
+		$conflicting_route = $conflicts[ $term->term_id ];
+
+		if ( null === $conflicting_route ) return;
+
+		if ( \is_int( $conflicting_route ) ) {
+			$conflict = \sprintf(
+				/* translators: %d = Post ID. */
+				\__( 'The term URL resolves to another page or post (ID %d).', 'autodescription' ),
+				$conflicting_route,
+			);
+		} elseif ( \is_string( $conflicting_route ) ) {
+			$conflict = \__( 'A post type archive already uses this term URL.', 'autodescription' );
 		} else {
-			return static::get_cache( 'term/redirect/default/1' ) ?: static::set_cache(
-				'term/redirect/default/1',
-				[
-					'symbol' => \_x( 'R', 'Redirect', 'autodescription' ),
-					'title'  => \__( 'Redirection', 'autodescription' ),
-					'status' => Builder::STATE_UNKNOWN,
-					'reason' => \__( 'Term redirects visitors.', 'autodescription' ),
-					'assess' => [
-						'redirect' => \__( 'All visitors and crawlers are being redirected. So, no other SEO enhancements are effective.', 'autodescription' ),
-					],
-					'meta'   => [
-						'blocking' => true,
-					],
-				],
+			$conflict = \sprintf(
+				/* translators: 1 = Singular taxonomy label, 2 = Term ID. */
+				\__( 'A %1$s archive already uses this URL (term ID %2$d).', 'autodescription' ),
+				\esc_html( Taxonomy::get_label( $conflicting_route->taxonomy ) ),
+				$conflicting_route->term_id,
 			);
 		}
+
+		$item = [
+			'symbol' => '!!!',
+			'title'  => \__( 'Term URL conflict', 'autodescription' ),
+			'status' => Builder::STATE_BAD,
+			'reason' => \__( 'The shortened URL is already in use.', 'autodescription' ),
+			'assess' => [
+				'conflict' => $conflict,
+				'settings' => \__( "The term's SEO settings cannot take effect at the shortened URL.", 'autodescription' ),
+			],
+		];
+
+		if ( ! empty( $this->query_cache['meta']['redirect'] ) )
+			$item['assess']['original'] = \__( 'The configured redirect remains active at the original term URL.', 'autodescription' );
+
+		return $item;
 	}
 }

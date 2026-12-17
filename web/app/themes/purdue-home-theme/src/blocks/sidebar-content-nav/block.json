@@ -5,11 +5,15 @@
   "version": "1.0.0",
   "title": "Sidebar Content Nav",
   "category": "purdue",
-  "description": "Sticky, scrollable sidebar with filterable multi-level nav and optional contact box. Place inside a WP column next to your content column.",
+  "description": "Filterable multi-level nav with optional contact box. Sidebar display: sticky beside the content column, opened from a floating button on mobile. Inline display: part of the page content, for landing pages.",
   "supports": {
     "html": false
   },
   "attributes": {
+    "displayMode": {
+      "type": "string",
+      "default": "sidebar"
+    },
     "menuIds": {
       "type": "array",
       "default": []

@@ -11,8 +11,7 @@ window.addEventListener("load", function () {
             const type =
                 rtb_sliders[i].classList.contains(
                     "purdue-home-rtb-slider--loop"
-                ) && rtb_sliders[i].querySelectorAll(".glide__slide").length > 4
-                    ? "carousel"
+                )   ? "carousel"
                     : "slide";
 
             let glide = new Glide(rtb_sliders[i], {

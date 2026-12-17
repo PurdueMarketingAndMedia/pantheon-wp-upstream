@@ -677,8 +677,8 @@ if ( empty( $form_action ) || is_wp_error( $form_action ) ) {
 
                             echo '<div class="container">
                                         <div class="section is-flex is-justify-content-center">
-                                            <button class="load purdue-home-button purdue-home-button--white ' . $hideButton . '">Load More</button>                                        
-                                                                               
+                                            <button class="load purdue-home-button purdue-home-button--white ' . $hideButton . '">Load More</button>
+
                                         </div>
                                     </div>';
                         }

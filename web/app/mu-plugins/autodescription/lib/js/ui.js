@@ -8,7 +8,7 @@
 
 /**
  * The SEO Framework plugin
- * Copyright (C) 2024 - 2025 Sybre Waaijer, CyberWire B.V. (https://cyberwire.nl/)
+ * Copyright (C) 2024 - 2026 Sybre Waaijer, CyberWire B.V. (https://cyberwire.nl/)
  *
  * This program is free software: you can redistribute it and/or modify
  * it under the terms of the GNU General Public License version 3 as published
@@ -62,6 +62,7 @@ window.tsfUI = function( $ ) {
 		$( document ).on(
 			'postbox-toggled',
 			( event, $postbox ) => {
+
 				if ( ! $postbox || ! $postboxes.is( $postbox ) ) return;
 
 				// WordPress bug--they send an array but should've sent it within one.
@@ -69,10 +70,12 @@ window.tsfUI = function( $ ) {
 				$postbox = $( $postbox );
 
 				let $input = $postbox.find( 'input:invalid, select:invalid, textarea:invalid' );
+
 				if ( ! $input.length ) return;
 
 				// Defer from event.
 				setTimeout( () => {
+
 					if ( $postbox.is( ':hidden' ) ) {
 						// Unhide the postbox. Then, loop back to the other parts.
 						$( `#${$postbox.attr( 'id' )}-hide` ).trigger( 'click.postboxes' );
@@ -83,6 +86,7 @@ window.tsfUI = function( $ ) {
 						} else {
 							// Phase 2, this runs after looping back.
 							let firstInput = $input.get( 0 );
+
 							if ( $( firstInput ).is( ':visible' ) ) {
 								firstInput.reportValidity();
 							}
@@ -110,15 +114,17 @@ window.tsfUI = function( $ ) {
 		 * @since 4.1.0 1. Now is more in line with how WordPress dismisses notices.
 		 *              2. Now also handles dismissible persistent notices.
 		 * @since 4.1.2 Moved inside other method.
+		 * @since 5.2.1 Now reads the dismiss key and nonce from the control the listener is bound to.
 		 *
 		 * @function
 		 * @param {Event} event
 		 */
 		const dismissNotice = event => {
 
-			const notice = event.target.closest( '.tsf-notice' ),
-				  key    = event.target.dataset.key,
-				  nonce  = event.target.dataset.nonce;
+			const dismiss = event.currentTarget,
+				  notice  = dismiss.closest( '.tsf-notice' ),
+				  key     = dismiss.dataset.key,
+				  nonce   = dismiss.dataset.nonce;
 
 			// Mimics WordPress's jQuery fadeTo.slideUp animation
 			notice.style.transformOrigin = 'bottom';
@@ -253,31 +259,35 @@ window.tsfUI = function( $ ) {
 		};
 	}
 
-	return Object.assign( {
-		/**
-		 * Initialises all aspects of the scripts.
-		 * You shouldn't call this.
-		 *
-		 * @since 5.1.0
-		 * @access protected
-		 *
-		 * @function
-		 */
-		load: () => {
-			document.body.addEventListener( 'tsf-ready', _initPostboxToggle );
-			document.body.addEventListener( 'tsf-ready', _initNotices );
+	return Object.assign(
+		{
+			/**
+			 * Initialises all aspects of the scripts.
+			 * You shouldn't call this.
+			 *
+			 * @since 5.1.0
+			 * @access protected
+			 *
+			 * @function
+			 */
+			load: () => {
+
+				document.body.addEventListener( 'tsf-ready', _initPostboxToggle );
+				document.body.addEventListener( 'tsf-ready', _initNotices );
+			},
 		},
-	}, {
-		/**
-		 * Copies internal public functions to tsfUI for public access.
-		 * Don't overwrite these.
-		 *
-		 * @since 5.1.0
-		 * @access public
-		 */
-		fadeIn,
-		fadeOut,
-		traceAnimation,
-	} );
+		{
+			/**
+			 * Copies internal public functions to tsfUI for public access.
+			 * Don't overwrite these.
+			 *
+			 * @since 5.1.0
+			 * @access public
+			 */
+			fadeIn,
+			fadeOut,
+			traceAnimation,
+		},
+	);
 }( jQuery );
 window.tsfUI.load();

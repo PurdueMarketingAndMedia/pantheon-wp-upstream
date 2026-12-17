@@ -11,7 +11,7 @@
 ?>
 
 </div><!-- #content -->
-<?php 
+<?php
  if(get_theme_mod('footer_image')){
 	$url=wp_get_attachment_image_src( get_theme_mod('footer_image'), 'full' )[0];
  }else{
@@ -30,7 +30,7 @@
 							<div class="column is-half-mobile">
 								<div class="columns is-desktop">
 									<div class="column is-half-desktop">
-									<?php 
+									<?php
 										$ftr_link = "https://www.purdue.edu/";
 										echo '<a href="' . $ftr_link . '" rel="home"><img src="'.get_template_directory_uri().'/imgs/PU-V.svg" alt="Purdue Logo"></a>';
 									?>
@@ -79,7 +79,7 @@
 												}else{
 													$add3="";
 												}
-				
+
 												$city=str_replace(" ", "+", $ftr_city)."%2C";
 												$query=$add1.$add2.$add3.$city.$ftr_state;
 												echo('<a href="https://www.google.com/maps/search/?api=1&query='.$query.'" target="_blank">');
@@ -140,7 +140,7 @@
 													<li class="navbar-item">
 														<a title="Twitter" href="<?php echo $ftr_twitter; ?>" target="_blank">
 															<span class="screen-reader-text">Twitter</span>
-															<svg xmlns="http://www.w3.org/2000/svg" height="1em" viewBox="0 0 448 512"><!--! Font Awesome Free 6.4.2 by @fontawesome - https://fontawesome.com License - https://fontawesome.com/license (Commercial License) Copyright 2023 Fonticons, Inc. --><path d="M64 32C28.7 32 0 60.7 0 96V416c0 35.3 28.7 64 64 64H384c35.3 0 64-28.7 64-64V96c0-35.3-28.7-64-64-64H64zm297.1 84L257.3 234.6 379.4 396H283.8L209 298.1 123.3 396H75.8l111-126.9L69.7 116h98l67.7 89.5L313.6 116h47.5zM323.3 367.6L153.4 142.9H125.1L296.9 367.6h26.3z"/></svg>													
+															<svg xmlns="http://www.w3.org/2000/svg" height="1em" viewBox="0 0 448 512"><!--! Font Awesome Free 6.4.2 by @fontawesome - https://fontawesome.com License - https://fontawesome.com/license (Commercial License) Copyright 2023 Fonticons, Inc. --><path d="M64 32C28.7 32 0 60.7 0 96V416c0 35.3 28.7 64 64 64H384c35.3 0 64-28.7 64-64V96c0-35.3-28.7-64-64-64H64zm297.1 84L257.3 234.6 379.4 396H283.8L209 298.1 123.3 396H75.8l111-126.9L69.7 116h98l67.7 89.5L313.6 116h47.5zM323.3 367.6L153.4 142.9H125.1L296.9 367.6h26.3z"/></svg>
 														</a>
 													</li>
 												<?php
@@ -200,7 +200,7 @@
 												<?php
 												}
 											?>
-											
+
 										</ul>
 									</div>
 									<div class="column is-half-desktop">
@@ -219,7 +219,7 @@
 								}else{
 									purdueBrand_footer_links("global-footer-1.json");
 								}
-								
+
 							?>
 						</div>
 						<div class="column is-one-quarter-desktop is-full-tablet">
@@ -228,7 +228,7 @@
 								}else{
 									purdueBrand_footer_links("global-footer-2.json");
 								}
-								
+
 							?>
 						</div>
 						<div class="column is-one-quarter-desktop is-full-tablet">
@@ -237,7 +237,7 @@
 								}else{
 									purdueBrand_footer_links("global-footer-3.json");
 								}
-								
+
 							?>
 						</div>
 						<div class="column is-one-quarter-desktop is-full-tablet">
@@ -246,7 +246,7 @@
 								}else{
 									purdueBrand_footer_links("global-footer-4.json");
 								}
-								
+
 							?>
 						</div>
 					</div>
@@ -255,18 +255,18 @@
 		</div>
 	</div>
 	<div class="footer__signature">
-		<?php 
+		<?php
 		if(is_active_sidebar( 'footer-signature' ) ){
 			dynamic_sidebar('footer-signature');
 		}else{
 			$ftr_email = get_theme_mod('email_address', 'https://www.purdue.edu/purdue/contact-us/index.php');
-		?>	
-		<div class="container is-fullhd">	
+		?>
+		<div class="container is-fullhd">
 			<?php
 				echo '<p><em>Last modified:</em> ' . get_the_modified_time('F j, Y') . '</p>';
 			?>
 			<a href="https://www.purdue.edu/securepurdue/security-programs/copyright-policies/reporting-alleged-copyright-infringement.php" target="_blank">Copyright</a>
-			&copy; <?php echo date('Y'); ?> Purdue University. All Rights Reserved. <a href="https://www.purdue.edu/trademarks-licensing/about/policy/trademark-statement.php" target="_blank">Trademark Statement</a>. <br /> 
+			&copy; <?php echo date('Y'); ?> Purdue University. All Rights Reserved. <a href="https://www.purdue.edu/trademarks-licensing/about/policy/trademark-statement.php" target="_blank">Trademark Statement</a>. <br />
 			<a href="https://www.purdue.edu/vpec/ocr/accessibility-resources/" target="_blank">Accessibility</a> | <a href="https://www.purdue.edu/purdue/ea_eou_statement.php" target="_blank">EA/EO University</a> | <a href="https://www.purdue.edu/purdue/about/integrity_statement.php" target="_blank">Integrity Statement</a> | <a href="https://www.purdue.edu/home/free-speech/" target="_blank">Free Expression</a> | <a href="https://collegescorecard.ed.gov/school/?243780-Purdue-University-Main-Campus" target="_blank">College Scorecard (ed.gov)</a> | <a href="https://www.purdue.edu/purdue/about/privacy-notice.php" target="_blank">Privacy Policy</a> | <a href="<?php echo $ftr_email;?>">Contact Us</a>
 		</div>
 			<?php } ?>
@@ -278,7 +278,7 @@
 <?php wp_footer(); ?>
 <?php
 	$customJS ="";
-	if (function_exists('get_field')) {	
+	if (function_exists('get_field')) {
 		$customJS = get_field('custom_scripts');
 		if($customJS != ""){
 			echo '<script type="text/javascript">' . wp_strip_all_tags(html_entity_decode($customJS)) . '</script>';

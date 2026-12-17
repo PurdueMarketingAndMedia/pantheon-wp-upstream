@@ -23,7 +23,7 @@ use The_SEO_Framework\Helper\{
 
 /**
  * The SEO Framework plugin
- * Copyright (C) 2016 - 2025 Sybre Waaijer, CyberWire B.V. (https://cyberwire.nl/)
+ * Copyright (C) 2016 - 2026 Sybre Waaijer, CyberWire B.V. (https://cyberwire.nl/)
  *
  * This program is free software: you can redistribute it and/or modify
  * it under the terms of the GNU General Public License version 3 as published
@@ -138,7 +138,7 @@ switch ( $instance ) :
 
 		$character_info = HTML::make_info(
 			\__( 'The character counter is based on guidelines.', 'autodescription' ),
-			'',
+			'https://kb.theseoframework.com/?p=48#character-counters',
 			false,
 		);
 
@@ -191,6 +191,26 @@ switch ( $instance ) :
 		);
 
 		HTML::description( \__( 'Note: Hiding option fields does not remove the data once stored in them.', 'autodescription' ) );
+
+		?>
+		<hr>
+		<?php
+		HTML::header_title( \__( 'Editing Settings', 'autodescription' ) );
+
+		$editing_info = HTML::make_info(
+			\__( 'Clicking an empty input field keeps the blurred placeholder and places the cursor where you clicked. Editing makes it normal text. Clearing the field returns the placeholder.', 'autodescription' ),
+			'',
+			false,
+		);
+
+		HTML::wrap_fields(
+			Input::make_checkbox( [
+				'id'     => 'edit_proposed_values',
+				'label'  => \esc_html__( 'Edit generated values directly?', 'autodescription' ) . " $editing_info",
+				'escape' => false,
+			] ),
+			true,
+		);
 		break;
 
 	case 'performance':
@@ -213,6 +233,12 @@ switch ( $instance ) :
 			\esc_html__( 'Altering the query on the site is much faster, but can lead to inconsistent pagination. It can also lead to 404 error messages if all queried pages have been excluded.', 'autodescription' ),
 		);
 
+		/**
+		 * Values other than `in_query` and `post_query` aren't saved.
+		 *
+		 * @since 5.0.0
+		 * @param array $query_types The query alteration options by option value.
+		 */
 		$query_types = (array) \apply_filters(
 			'the_seo_framework_query_alteration_types',
 			[
@@ -283,7 +309,7 @@ switch ( $instance ) :
 				Input::make_checkbox( [
 					'id'     => 'alter_archive_query',
 					'label'  => \esc_html__( 'Enable archive query alteration?', 'autodescription' )
-						. ' ' . HTML::make_info( \__( 'This allows you to exclude pages from on-site archive listings.', 'autodescription' ), '', false ),
+						. ' ' . HTML::make_info( \__( 'This allows you to exclude pages from on-site archive listings and feeds.', 'autodescription' ), '', false ),
 					'escape' => false,
 				] ),
 				$archive_query_select_field,
@@ -338,6 +364,49 @@ switch ( $instance ) :
 				],
 			),
 			true,
+		);
+		?>
+		<hr>
+		<?php
+		HTML::header_title( \__( 'Taxonomy URL Settings', 'autodescription' ) );
+		HTML::description( \__( 'Removing taxonomy bases can make the URL hierarchy easier for visitors to navigate. Do not use these settings for taxonomies you do not use.', 'autodescription' ) );
+		HTML::description( \__( 'Term URL hierarchy and permalink prefixes are preserved. Original term URLs remain available. The default canonical URL uses the shortened URL.', 'autodescription' ) );
+		HTML::description( \__( 'Public pages, posts, and archives take precedence at the same URL. Between shortened term URLs, the taxonomy listed first takes precedence. The SEO Bar checks for conflicting term URLs.', 'autodescription' ) );
+		HTML::attention_description( \__( 'Restoring a taxonomy base can break links to shortened term URLs.', 'autodescription' ) );
+
+		if ( ! Query\Utils::using_pretty_permalinks() )
+			HTML::attention_description(
+				\__( 'Note: This site is using the plain permalink structure, so taxonomy bases cannot be removed.', 'autodescription' ),
+			);
+
+		$checkboxes = [];
+
+		// Render one base-removal toggle per eligible taxonomy in fallback priority order.
+		foreach ( Taxonomy\Base_URL::get_taxonomies() as $taxonomy ) {
+			$checkboxes[] = Input::make_checkbox( [
+				'id'     => [ 'remove_taxonomy_bases', $taxonomy ],
+				'label'  => \sprintf(
+					'%s &ndash; <code>%s</code>',
+					\sprintf(
+						/* translators: %s = Plural taxonomy label. */
+						\esc_html__( 'Remove the URL base from %s?', 'autodescription' ),
+						\esc_html( Taxonomy::get_label( $taxonomy, false ) ),
+					),
+					\esc_html( $taxonomy ),
+				),
+				'escape' => false,
+			] );
+		}
+
+		if ( $checkboxes )
+			HTML::wrap_fields( $checkboxes, true );
+
+		HTML::description_noesc(
+			\sprintf(
+				'<a href="%s" target=_blank rel="noreferrer noopener">%s</a>',
+				'https://kb.theseoframework.com/?p=521',
+				\esc_html__( 'Learn about taxonomy base removal.', 'autodescription' ),
+			),
 		);
 		?>
 		<hr>

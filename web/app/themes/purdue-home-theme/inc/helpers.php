@@ -6,6 +6,7 @@
  *
  * @package purdue-wp-theme
  */
+define('QUICK_LINK_COUNT', 5);
 
 if ( ! function_exists( 'purdueBrand_home_link' ) ) {
 	function purdueBrand_home_link($class)
@@ -17,19 +18,19 @@ if ( ! function_exists( 'purdueBrand_home_link' ) ) {
 		}else{
 			$output = '<a href="' . esc_url( home_url( '/' ) ) . '" class="' . $class . '" rel="home">' . get_bloginfo('name') . '</a>';
 		}
-		
+
 		echo $output;
 	}
 }
 if ( ! function_exists( 'purdue_get_excerpt' ) ) {
 	function purdue_get_excerpt() {
-		
+
 		if(has_excerpt()){
 			the_excerpt();
 		}else{
-			$output=preg_replace('/<figure[^>]*>.*?<\/figure>/i', ' ', get_the_content());			
+			$output=preg_replace('/<figure[^>]*>.*?<\/figure>/i', ' ', get_the_content());
 			$output=strip_shortcodes($output);
-			return wp_trim_words($output, 40, '...');	
+			return wp_trim_words($output, 40, '...');
 		}
 	}
 }
@@ -61,14 +62,16 @@ if ( ! function_exists( 'purdueBrand_the_title' ) ) {
 if ( ! function_exists( 'purdueBrand_footer_links' ) ) {
 	function purdueBrand_footer_links($file)
 	{
-		$directory = trailingslashit( get_template_directory_uri() ).'json/';
+		$directory = trailingslashit( get_template_directory() ).'json/';
 		$url = $directory . $file;
-		$request = wp_remote_get( "$url" );
-		$body = wp_remote_retrieve_body( $request );
+		$body = file_get_contents( $url );
 		$data = json_decode( $body );
+        $id = uniqid();
+
 		$output='<div class="footer__links">';
 		$output.='<h2>
-					<button class="accordion__heading accordion__heading--footer" aria-expanded="true" aria-disabled="true" id="accordion'.$data->column.'id" aria-controls="sect'.$data->column.'">'.$data->header.'
+		            <span class="footer-link-label">'. $data->header .'</span>
+					<button class="accordion__heading accordion__heading--footer" aria-expanded="true" aria-disabled="true" id="accordion'.$id.'id" aria-controls="sect'.$id.'">'.$data->header.'
 					<svg aria-hidden="true" class="accordion__icon accordion__icon__plus" width="52px" height="52px" viewBox="0 0 52 52" version="1.1" xmlns="http://www.w3.org/2000/svg" xmlns:xlink="http://www.w3.org/1999/xlink">
 						<title>plus_icon</title>
 						<g stroke="none" stroke-width="1" fill="none" fill-rule="evenodd">
@@ -81,8 +84,8 @@ if ( ! function_exists( 'purdueBrand_footer_links' ) ) {
 					</svg>
 					</button>
 				</h2>';
-		$output.='<ul class="accordion__content--footer" id="sect'.$data->column.'" aria-labelledby="accordion'.$data->column.'id">';
-		foreach ($data->links as $link) {  
+		$output.='<ul class="accordion__content--footer" id="sect'.$id.'" aria-labelledby="accordion'.$id.'id">';
+		foreach ($data->links as $link) {
 			$output.='<li><a href="'.$link->link_url.'">'.$link->link_text.'</a></li>';
 		}
 		$output.='</ul>';
@@ -93,12 +96,12 @@ if ( ! function_exists( 'purdueBrand_footer_links' ) ) {
 
 if ( ! function_exists( 'purdue_search_placeholder_google' ) ) {
 	function purdue_search_placeholder_google()
-	{	
+	{
 
 		$body = file_get_contents(__DIR__ . '/../json/search-quick-links.json');
 		$data = json_decode( $body );
 		$output = '';
-		foreach ($data->links as $key => $link) {  
+		foreach ($data->links as $key => $link) {
 			$output.=$link->link_text;
 			if($key!=sizeof($data->links)-1){
 				$output.=", ";
@@ -111,31 +114,15 @@ if ( ! function_exists( 'purdue_search_placeholder_google' ) ) {
 if ( ! function_exists( 'purdue_search_placeholder_wordpress' ) ) {
 	function purdue_search_placeholder_wordpress()
 	{
-		$placeholderText_1 = get_theme_mod('quick_link_1_text', '');	
-		$placeholderText_2 = get_theme_mod('quick_link_2_text', '');
-		$placeholderText_3 = get_theme_mod('quick_link_3_text', '');
-		$placeholderText_4 = get_theme_mod('quick_link_4_text', '');
-		$placeholderText_5 = get_theme_mod('quick_link_5_text', '');
-		$placeholdertexts=[];
-	
-		if($placeholderText_1 !=""){
-			$placeholdertexts[]=$placeholderText_1;
+	    $placeholdertexts=[];
+	    for($i = 1; $i <= QUICK_LINK_COUNT; $i++) {
+			$placeholderText = get_theme_mod('quick_link_'. $i .'_text', '');
+			if($placeholderText !=""){
+				$placeholdertexts[] = $placeholderText;
+			}
 		}
-		if($placeholderText_2 !=""){
-			$placeholdertexts[]=$placeholderText_2;
-		}
-		if($placeholderText_3 !=""){
-			$placeholdertexts[]=$placeholderText_3;
-		}
-		if($placeholderText_4 !=""){
-			$placeholdertexts[]=$placeholderText_4;
-		}
-		if($placeholderText_5 !=""){
-			$placeholdertexts[]=$placeholderText_5;
-		}
-		$placeholder=implode( ', ', $placeholdertexts ); 
-		
-		return $placeholder;
+
+		return implode( ', ', $placeholdertexts );
 	}
 }
 if ( ! function_exists( 'purdue_search_popular_google' ) ) {
@@ -144,7 +131,7 @@ if ( ! function_exists( 'purdue_search_popular_google' ) ) {
 		$body = file_get_contents(__DIR__ . '/../json/search-quick-links.json');
 		$data = json_decode( $body );
 		$output='<div class="purdue-home-search-bar__links"><span>Most Popular Searches:</span><ul>';
-		foreach ($data->links as $key => $link) {  
+		foreach ($data->links as $key => $link) {
 			$output.='<li><a href="'.$link->link_url.'">'.$link->link_text.'</a>';
 			if($key!=sizeof($data->links)-1){
 				$output.=",";
@@ -158,79 +145,41 @@ if ( ! function_exists( 'purdue_search_popular_google' ) ) {
 if ( ! function_exists( 'purdue_search_popular_wordpress' ) ) {
 	function purdue_search_popular_wordpress()
 	{
-		$placeholderText_1 = get_theme_mod('quick_link_1_text', '');	
-		$placeholderText_2 = get_theme_mod('quick_link_2_text', '');
-		$placeholderText_3 = get_theme_mod('quick_link_3_text', '');
-		$placeholderText_4 = get_theme_mod('quick_link_4_text', '');
-		$placeholderText_5 = get_theme_mod('quick_link_5_text', '');
-		$link_1 = get_theme_mod('quick_link_1_text', '');	
-		$link_2 = get_theme_mod('quick_link_2_text', '');
-		$link_3 = get_theme_mod('quick_link_3_text', '');
-		$link_4 = get_theme_mod('quick_link_4_text', '');
-		$link_5 = get_theme_mod('quick_link_5_text', '');
-		$links=[];
-		if($link_1 !="" && $placeholderText_1 !=""){
-			$link=array(
-				"link_text" => $placeholderText_1,
-				"link_URL" => $link_1,
-			);
-			array_push($links, $link);
-		}
-		if($link_2 !="" && $placeholderText_2 !=""){
-			$link=array(
-				"link_text" => $placeholderText_2,
-				"link_URL" => $link_2,
-			);
-			array_push($links, $link);
-		}
-		if($link_3 !="" && $placeholderText_3!=""){
-			$link=array(
-				"link_text" => $placeholderText_3,
-				"link_URL" => $link_3,
-			);
-			array_push($links, $link);
 
-		}
-		if($link_4 !="" && $placeholderText_4!=""){
-			$link=array(
-				"link_text" => $placeholderText_4,
-				"link_URL" => $link_4,
-			);
-			array_push($links, $link);
+         $links=[];
+         for($i = 1; $i <= QUICK_LINK_COUNT; $i++) {
+             $data = [
+                'placeholder' => get_theme_mod('quick_link_'. $i .'_text', ''),
+                'link' => get_theme_mod('quick_link_'. $i .'_link', '')
+             ];
+             if($data['link'] && $data['placeholder']) {
+                 array_push($links, $data);
+             }
+         }
 
-		}
-		if($link_5 !="" && $placeholderText_5!=""){
-			$link=array(
-				"link_text" => $placeholderText_5,
-				"link_URL" => $link_5,
-			);
-			array_push($links, $link);
-
-		}
-	if(sizeof($links)>0){
-		$output='<div class="purdue-home-search-bar__links"><span>Most Popular Searches:</span><ul>';
-		foreach ($links as $key=>$link) {  
-			$output.='<li><a href="'.$link['link_URL'].'">'.$link['link_text'].'</a>';
-			if($key!=sizeof($links)-1){
-				$output.=",";
-			}
-			$output.="</li>";
-		}
-		$output.="</ul></div>";
-		return $output;
-	}
+    	if(sizeof($links)>0){
+    		$output='<div class="purdue-home-search-bar__links"><span>Most Popular Searches:</span><ul>';
+    		foreach ($links as $key=>$link) {
+    			$output.='<li><a href="'.$link['link'].'">'.$link['placeholder'].'</a>';
+    			if($key!=sizeof($links)-1){
+    				$output.=",";
+    			}
+    			$output.="</li>";
+    		}
+    		$output.="</ul></div>";
+    		return $output;
+    	}
 	}
 }
 if ( ! function_exists( 'purdue_search_trending' ) ) {
 	function purdue_search_trending()
 	{
-		$directory = trailingslashit( get_template_directory_uri() ).'json/';
+		$directory = trailingslashit( get_template_directory() ).'json/';
 		$url = $directory . 'trending-search-items.json';
-		$request = wp_remote_get( "$url" );
-		$body = wp_remote_retrieve_body( $request );
+		$body = file_get_contents($url);
 		$data = json_decode( $body );
 		$output='<ul>';
-		foreach ($data->links as $key => $link) {  
+		foreach ($data->links as $key => $link) {
 			$output.='<li><a href="'.$link->link_url.'">'.$link->link_text.'</a>';
 			$output.="</li>";
 		}
@@ -241,13 +190,12 @@ if ( ! function_exists( 'purdue_search_trending' ) ) {
 if ( ! function_exists( 'purdue_404_trending' ) ) {
 	function purdue_404_trending()
 	{
-		$directory = trailingslashit( get_template_directory_uri() ).'json/';
+		$directory = trailingslashit( get_template_directory() ).'json/';
 		$url = $directory . 'trending-search-items.json';
-		$request = wp_remote_get( "$url" );
-		$body = wp_remote_retrieve_body( $request );
+		$body = file_get_contents( $url );
 		$data = json_decode( $body );
 		$output='<ul class="purdue-home-button-list">';
-		foreach ($data->links as $key => $link) {  
+		foreach ($data->links as $key => $link) {
 			$output.='<li><a class="purdue-home-button" href="'.$link->link_url.'">'.$link->link_text.'</a>';
 			$output.="</li>";
 		}
@@ -258,13 +206,12 @@ if ( ! function_exists( 'purdue_404_trending' ) ) {
 if ( ! function_exists( 'purdue_header_helpful_links' ) ) {
 	function purdue_header_helpful_links()
 	{
-		$directory = trailingslashit( get_template_directory_uri() ).'json/';
+		$directory = trailingslashit( get_template_directory() ).'json/';
 		$url = $directory . 'header-helpful-links.json';
-		$request = wp_remote_get( "$url" );
-		$body = wp_remote_retrieve_body( $request );
+		$body = file_get_contents( $url );
 		$data = json_decode( $body );
 		$output='<ul class="navbar-quick-links">';
-		foreach ($data->links as $key => $link) {  
+		foreach ($data->links as $key => $link) {
 			$output.='<li class="menu-item"><a href="'.$link->link_url.'">'.$link->link_text.'</a>';
 			$output.="</li>";
 		}

@@ -25,8 +25,8 @@
     }
 
     .has-black-background{
-        p:not(.tagged-header){
-          color: #000;
+        p:not(.tagged-header), h2{
+          color: #000 !important;
         }
     }
 
@@ -45,7 +45,7 @@
           }
       &.has-black-background{
         p:not(.tagged-header), h2{
-          color: #000;
+          color: #000 !important;
         }
       }
       &.purdue-home-cta-card__has-youtube{

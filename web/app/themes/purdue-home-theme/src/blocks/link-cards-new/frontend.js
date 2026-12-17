@@ -5,12 +5,11 @@ const link_cards = document.querySelectorAll(".purdue-home-link-cards__slider");
 
 if (link_cards && link_cards.length > 0) {
 	for (let i = 0; i < link_cards.length; i++) {
-		
+
 		const type =
 			link_cards[i].classList.contains(
 				"purdue-home-link-cards__slider--loop"
-			) && link_cards[i].querySelectorAll(".glide__slide").length > 4
-				? "carousel"
+			)	? "carousel"
 				: "slide";
 		let glide = new Glide(link_cards[i].querySelector(".glide"), {
 			type: type,

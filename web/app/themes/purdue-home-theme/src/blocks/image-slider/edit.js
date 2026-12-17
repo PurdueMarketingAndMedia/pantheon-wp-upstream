@@ -216,7 +216,7 @@ const edit = (props) => {
         onExternalChange={() => handleExternalChange(item.id)}
         onAiraLabelChange={(val) => handleAiraLabelChange(val, item.id)}
         onButtonCSSChange={(css) => handleButtonCSSChange(css, item.id)}
-      />      
+      />
         <Button
           style={{ marginTop: "5px" }}
           isSecondary
@@ -350,14 +350,14 @@ const edit = (props) => {
                 setList={(val) => {
                   let titles = [],
                     values = [];
-                  cards.map((item) => titles.push(item.title));
-                  val.map((item) => values.push(item.title));
-                  if (_.isEqual(titles, values)) {
-                    return;
-                  }
-                  setAttributes({
-                    cards: val,
-                  });
+                    cards.map((item) => titles.push(item.title));
+                    val.map((item) => values.push(item.title));
+                    if (_.isEqual(titles, values)) {
+                      return;
+                    }
+                    setAttributes({
+                      cards: val,
+                    });
                 }}
                 className="sortable-posts"
               >
@@ -391,7 +391,7 @@ const edit = (props) => {
               {type === "image" ? (
                 <MediaUploadCheck>
                   <MediaUpload
-                    addToGallery={true}
+                    addToGallery={imgs.length > 0}
                     multiple={true}
                     gallery={true}
                     value={imgs.map((img) => img.id)}

@@ -8,11 +8,16 @@ namespace The_SEO_Framework\Admin\SEOBar;
 
 \defined( 'THE_SEO_FRAMEWORK_PRESENT' ) or die;
 
+use function The_SEO_Framework\{
+	get_query_type_from_args,
+	normalize_generation_args,
+};
+
 use The_SEO_Framework\Data;
 
 /**
  * The SEO Framework plugin
- * Copyright (C) 2019 - 2025 Sybre Waaijer, CyberWire B.V. (https://cyberwire.nl/)
+ * Copyright (C) 2019 - 2026 Sybre Waaijer, CyberWire B.V. (https://cyberwire.nl/)
  *
  * This program is free software: you can redistribute it and/or modify
  * it under the terms of the GNU General Public License version 3 as published
@@ -34,9 +39,11 @@ use The_SEO_Framework\Data;
  * @since 5.0.0 1. Moved from `\The_SEO_Framework\Interpreters`
  *              2. Renamed from `SEOBar`.
  *              3. The entire class is now static.
- * @access private
+ * @since 5.2.0 No longer final.
+ * @access protected
+ *         Use tsf()->admin()->seobar() instead.
  */
-final class Builder {
+class Builder {
 
 	/**
 	 * The recognized SEO Bar item states.
@@ -61,12 +68,12 @@ final class Builder {
 	 * @var array $item {
 	 *     The current SEO Bar item list.
 	 *
-	 *     @type string $symbol The displayed symbol that identifies your bar.
-	 *     @type string $title  The title of the assessment.
-	 *     @type int    $status Power of two. See SEOBar's class constants.
-	 *     @type string $reason The final assessment: The reason for the $status. The latest state-changing reason is used.
-	 *     @type string $assess The assessments on why the reason is set. Keep it short and concise!
-	 *                          Does not accept HTML for performant ARIA support.
+	 *     @type string    $symbol The displayed symbol that identifies your bar.
+	 *     @type string    $title  The title of the assessment.
+	 *     @type int <bit> $status See `STATE_*` class constants.
+	 *     @type string    $reason The final assessment: The reason for the $status. The latest state-changing reason is used.
+	 *     @type string[]  $assess The assessments on why the reason is set. Keep it short and concise!
+	 *                             Does not accept HTML for performant ARIA support.
 	 * }
 	 */
 	private static $items = [];
@@ -82,16 +89,10 @@ final class Builder {
 	 *
 	 * @since 4.0.0
 	 * @since 4.1.4 Now manages the builder, too.
+	 * @since 5.2.0 1. Now builds a user SEO Bar when `uid` is set and `id` is empty.
+	 *              2. Now reads the post type from the post. `$query['post_type']` is ignored.
 	 *
-	 * @param array $query {
-	 *     The query arguments for the SEO Bar.
-	 *
-	 *     @type int    $id        Required. The current post or term ID.
-	 *     @type string $tax       Optional. If not set, this will interpret it as a post.
-	 *     @type string $pta       Not implemented. Do not populate.
-	 *     @type string $post_type Optional. If not set, this will be automatically filled.
-	 *                             This parameter is ignored for taxonomies.
-	 * }
+	 * @param array $query The query arguments. Accepts 'id', 'tax', 'pta', and 'uid'.
 	 * @return string The SEO Bar.
 	 */
 	public static function generate_bar( $query ) {
@@ -99,32 +100,39 @@ final class Builder {
 		// Link the input query for action hooks.
 		self::$query = &$query;
 
-		$query += [
-			'id'        => 0,
-			'tax'       => $query['taxonomy'] ?? '',
-			'taxonomy'  => $query['tax'] ?? '', // Legacy fallback.
-			'pta'       => '',
-			'post_type' => '',
-		];
+		normalize_generation_args( $query );
 
-		if ( empty( $query['id'] ) ) return '';
+		if ( null === $query )
+			return '';
 
-		if ( empty( $query['tax'] ) )
-			$query['post_type'] = $query['post_type'] ?: \get_post_type( $query['id'] );
+		switch ( get_query_type_from_args( $query ) ) {
+			case 'user':
+				$builder = Builder\User::get_instance();
+				break;
 
-		$builder = $query['tax']
-			? Builder\Term::get_instance()
-			: Builder\Page::get_instance();
+			case 'term':
+				$builder = Builder\Term::get_instance();
+				break;
+
+			case 'single':
+				$builder = Builder\Page::get_instance();
+				break;
+
+			default:
+				return '';
+		}
 
 		/**
 		 * Adjust interpreter and builder items here, before the tests have run.
 		 *
-		 * The only use we can think of here is removing items from `$builder::$tests`,
-		 * and reading `$builder::$query{_cache}`. Do not add tests here. Do not alter the query.
+		 * Remove regular assessments through `$builder::$tests` and read `$builder::$query{_cache}`.
+		 * Each builder runs its blocking checks independently. Do not add tests here. Do not alter the query.
 		 *
 		 * @link Example: https://gist.github.com/sybrew/03dd428deadc860309879e1d5208e1c4
 		 * @see related (recommended) action 'the_seo_framework_seo_bar'
 		 * @since 4.0.0
+		 * @since 5.2.2 Now applies `$builder::$tests` to regular assessments only.
+		 *
 		 * @param string                                       $interpreter The current class name.
 		 * @param \The_SEO_Framework\Admin\SEOBar\Builder\Main $builder     The builder object.
 		 */
@@ -132,7 +140,7 @@ final class Builder {
 
 		$items = &self::collect_seo_bar_items();
 
-		foreach ( $builder->run_all_tests( $query ) as $key => $data )
+		foreach ( $builder->run_tests( $query ) as $key => $data )
 			$items[ $key ] = $data;
 
 		/**
@@ -140,7 +148,8 @@ final class Builder {
 		 *
 		 * @link Example: https://gist.github.com/sybrew/59130560fcbeb98f7580dc11c54ba174
 		 * @since 4.0.0
-		 * @since 5.0.0 Added the builder's instance as the third parameter.
+		 * @since 5.0.0 Added the builder's instance as the second parameter.
+		 *
 		 * @param string $interpreter The interpreter class name.
 		 * @param object $builder     The builder's class instance.
 		 */
@@ -165,15 +174,33 @@ final class Builder {
 	 * @return array {
 	 *     An array of SEO Bar items.
 	 *
-	 *     @type string $symbol The displayed symbol that identifies your bar.
-	 *     @type string $title  The title of the assessment.
-	 *     @type string $status Either 'good', 'okay', 'bad', or 'unknown'.
-	 *     @type string $reason The final assessment: The reason for the $status.
-	 *     @type string $assess The assessments on why the reason is set.
+	 *     @type string    $symbol The displayed symbol that identifies your bar.
+	 *     @type string    $title  The title of the assessment.
+	 *     @type int <bit> $status See `STATE_*` class constants.
+	 *     @type string    $reason The final assessment: The reason for the $status.
+	 *     @type string[]  $assess The assessments on why the reason is set.
 	 * }
 	 */
 	public static function &collect_seo_bar_items() {
 		return self::$items;
+	}
+
+	/**
+	 * Determines whether a blocking assessment is registered for the current SEO Bar.
+	 *
+	 * @since 5.2.2
+	 *
+	 * @return bool True if any registered item marks itself as blocking.
+	 */
+	public static function has_blocking_item() {
+
+		// Stop at the first registered assessment marked as blocking.
+		foreach ( self::$items as $item ) {
+			if ( ! empty( $item['meta']['blocking'] ) )
+				return true;
+		}
+
+		return false;
 	}
 
 	/**
@@ -185,12 +212,13 @@ final class Builder {
 	 * @param array  $item {
 	 *     The SEO Bar item.
 	 *
-	 *     @type string $symbol Required. The displayed symbol that identifies your bar.
-	 *     @type string $title  Required. The title of the assessment.
-	 *     @type string $status Required. Accepts 'good', 'okay', 'bad', 'unknown'.
-	 *     @type string $reason Required. The final assessment: The reason for the $status.
-	 *     @type string $assess Required. The assessments on why the reason is set. Keep it short and concise!
-	 *                          Does not accept HTML for performant ARIA support.
+	 *     @type string    $symbol Required. The displayed symbol that identifies your bar.
+	 *     @type string    $title  Required. The title of the assessment.
+	 *     @type int <bit> $status Required. See `STATE_*` class constants.
+	 *     @type string    $reason Required. The final assessment: The reason for the $status.
+	 *     @type string[]  $assess Required. The assessments on why the reason is set. Keep it short and concise!
+	 *                             Does not accept HTML for performant ARIA support.
+	 *     @type array     $meta   Optional. Item metadata. Set `[ 'blocking' => true ]` for blocking assessments.
 	 * }
 	 */
 	public static function register_seo_bar_item( $key, $item ) {
@@ -253,6 +281,8 @@ final class Builder {
 	 * Generates SEO Bar single HTML block content.
 	 *
 	 * @since 4.0.0
+	 * @since 5.2.0 Now strips HTML tags from title and reason before interpolating them into the tooltip HTML and ARIA text.
+	 * @since 5.2.1 Now escapes each distinct SEO Bar symbol once per request and reuses it across blocks.
 	 * @generator
 	 * FIXME? The data herein is obtained via `builders/seobar-{type}.php`. If they escape their cache before we do here, it'd be much quicker.
 	 *        Provided, however, that there are fewer items cached (130~137) than SEOBar blocks outputted (240 on most sites).
@@ -266,6 +296,7 @@ final class Builder {
 	private static function generate_seo_bar_blocks( $items ) {
 
 		static $gettext, $use_symbols;
+		static $symbols = [];
 
 		$gettext ??= [
 			/* translators: 1 = SEO Bar type title, 2 = Status reason. 3 = Assessments */
@@ -316,51 +347,57 @@ final class Builder {
 						$symbol = '--';
 				}
 			} else {
-				$symbol = $item['symbol'];
+				$symbol = $symbols[ $item['symbol'] ] ??= \esc_html( $item['symbol'] );
 			}
+
+			$title  = \wp_strip_all_tags( $item['title'] );
+			$reason = \wp_strip_all_tags( $item['reason'] );
 
 			$html = \sprintf(
 				'<strong>%s:</strong> %s<br>%s',
-				$item['title'],
-				$item['reason'],
+				$title,
+				$reason,
 				\sprintf(
 					'<ol>%s</ol>',
 					implode(
 						'',
-						array_map( static fn( $a ) => "<li>$a</li>", $item['assess'] ),
+						array_map( fn( $a ) => "<li>$a</li>", $item['assess'] ),
 					),
 				),
 			);
 
-			$count       = \count( $item['assess'] );
-			$assessments = [];
+			$single_assessment = \count( $item['assess'] ) < 2;
+			$assessments       = [];
 
-			if ( $count < 2 ) {
+			if ( $single_assessment ) {
 				$assessments[] = reset( $item['assess'] );
-			} else {
-				$i = 0;
-				foreach ( $item['assess'] as $text ) {
-					$assessments[] = \sprintf( $gettext['enum'], ++$i, $text );
-				}
+			} else foreach ( $item['assess'] as $text ) {
+				// An ++$i loop instead of count saves 6ns but adds 2ns for the single assessment above.
+				// Any other workaround adds more jumps.
+				$assessments[] = \sprintf(
+					$gettext['enum'],
+					\count( $assessments ) + 1,
+					$text,
+				);
 			}
 
 			$aria = \sprintf(
 				$gettext['aria'],
-				$item['title'],
-				$item['reason'],
+				$title,
+				$reason,
 				\sprintf(
 					$gettext['list'],
-					$count < 2 ? $gettext['assessment'] : $gettext['assessments'],
+					$single_assessment ? $gettext['assessment'] : $gettext['assessments'],
 					implode( ' ', $assessments ),
 				),
 			);
 
 			yield \sprintf(
 				'<span class="tsf-seo-bar-section-wrap tsf-tooltip-wrap"><span class="tsf-seo-bar-item tsf-tooltip-item tsf-seo-bar-%1$s" title="%2$s" aria-label="%2$s" data-desc="%3$s" tabindex=0>%4$s</span></span>',
-				$status,
+				$status, // Hardcoded text.
 				\esc_attr( $aria ),
 				\esc_attr( $html ),
-				\esc_html( $symbol ),
+				$symbol, // Pre-escaped above or hardcoded text.
 			);
 		}
 	}

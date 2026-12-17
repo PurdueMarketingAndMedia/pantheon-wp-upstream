@@ -28,7 +28,7 @@ if ($attributes['header'] != ""): ?>
 <?php endif; ?>
 
 <div class="form-group search-box search-box-wide">
-<?php 
+<?php
 
 $searchOption = get_theme_mod( 'search_option_settings', 'wordpress' );
 

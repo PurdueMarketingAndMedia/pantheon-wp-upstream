@@ -83,14 +83,14 @@ document.addEventListener( 'DOMContentLoaded', () => {
 		} );
 	} );
 
-	// ── L2 expand / collapse ──────────────────────────────────────────────────
-	document.querySelectorAll( '.scn-nav__trigger--l2' ).forEach( ( trigger ) => {
+	// ── L2 / L3 expand / collapse ─────────────────────────────────────────────
+	document.querySelectorAll( '.scn-nav__trigger--l2, .scn-nav__trigger--l3' ).forEach( ( trigger ) => {
 		trigger.addEventListener( 'click', () => {
 			const isExpanded = trigger.getAttribute( 'aria-expanded' ) === 'true';
 			const children = document.getElementById( trigger.getAttribute( 'aria-controls' ) );
 			trigger.setAttribute( 'aria-expanded', String( ! isExpanded ) );
 			if ( children ) children.hidden = isExpanded;
-			trigger.closest( '.scn-nav__item--l2' ).classList.toggle( 'is-open', ! isExpanded );
+			trigger.closest( '.scn-nav__item' ).classList.toggle( 'is-open', ! isExpanded );
 		} );
 	} );
 
@@ -181,6 +181,10 @@ document.addEventListener( 'DOMContentLoaded', () => {
 		};
 
 		pass();
+
+		// The mobile drawer is hidden at load, leaving nothing to measure, so it
+		// asks for a pass each time it opens (see the drawer section below).
+		block.addEventListener( 'scn:drawer-open', pass );
 
 		// Re-run once layout has settled. Webfonts and images land after
 		// DOMContentLoaded and change row heights, which would otherwise leave the
@@ -328,9 +332,247 @@ document.addEventListener( 'DOMContentLoaded', () => {
 		input.addEventListener( 'input', ( e ) => applyFilter( e.target.value ) );
 		input.addEventListener( 'keydown', ( e ) => {
 			if ( e.key === 'Escape' ) {
+				// Escape empties the filter. In the mobile drawer the keypress
+				// carries on to close the drawer as well (see Mobile drawer
+				// below), so one Escape always dismisses it, as it does any
+				// dialog.
 				input.value = '';
 				applyFilter( '' );
 			}
 		} );
 	} );
+
+	// ── Mobile drawer (sidebar display) ──────────────────────────────────────
+	// Below the tablet breakpoint the columns stack, so rather than dropping to
+	// the bottom of the page the sidebar becomes an off-canvas drawer: a
+	// floating button (in Back to Top's spot, stacked above it once it shows) slides it in from the right
+	// over a scrim, and a close button sits at the bottom of the panel within
+	// thumb reach. Without JS none of this is set up and the nav stays stacked
+	// under the content.
+	//
+	// The nav is restyled in place (.has-drawer) rather than moved to <body>,
+	// so crossing the breakpoint needs no DOM moves and the desktop column is
+	// left as it was. Staying put is safe because nothing between the column
+	// and <body> creates a containing block or stacking context that would
+	// trap the fixed panel. The layout column it leaves empty on mobile is
+	// collapsed in style.scss.
+	//
+	// One drawer per page: the floating button has a fixed spot, and a second
+	// one would land on top of the first. Further sidebar navs keep the
+	// stacked layout.
+	const drawerBlock = document.querySelector( '.scn-block--sidebar' );
+	if ( drawerBlock ) {
+		// Must match the theme's `mobile` mixin ($tablet - 1px), which the
+		// drawer styles in style.scss are written against.
+		const mobileQuery = window.matchMedia( '(max-width: 767px)' );
+		const root = document.documentElement;
+
+		if ( ! drawerBlock.id ) drawerBlock.id = 'scn-drawer-nav';
+
+		const toggle = document.createElement( 'button' );
+		toggle.type = 'button';
+		toggle.className = 'scn-drawer-toggle';
+		toggle.setAttribute( 'aria-controls', drawerBlock.id );
+		toggle.setAttribute( 'aria-expanded', 'false' );
+		// It opens a modal dialog (see openDrawer()), not an in-page disclosure.
+		toggle.setAttribute( 'aria-haspopup', 'dialog' );
+		toggle.setAttribute( 'aria-label', 'Section navigation' );
+		toggle.innerHTML = '<span class="scn-drawer-toggle__icon"><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><rect x="3" y="3" width="18" height="18" rx="2"/><path d="M15 3v18"/></svg></span>';
+
+		const overlay = document.createElement( 'div' );
+		overlay.className = 'scn-drawer-overlay';
+
+		// Circle-x on the accordion icon's grid: its plus turned 45°.
+		const closeBar = document.createElement( 'span' );
+		closeBar.className = 'scn-drawer-close';
+		closeBar.innerHTML = '<button type="button" class="scn-drawer-close__button" aria-label="Close section navigation"><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 52 52" fill="none" stroke="currentColor" stroke-width="4" stroke-linecap="round" aria-hidden="true" focusable="false"><circle cx="26" cy="26" r="24"/><path d="M17.5 17.5l17 17M34.5 17.5l-17 17"/></svg></button>';
+
+		drawerBlock.before( toggle, overlay );
+		drawerBlock.append( closeBar );
+		drawerBlock.classList.add( 'has-drawer' );
+
+		const isOpen = () => drawerBlock.classList.contains( 'is-drawer-open' );
+
+		// The panel only animates while opening or closing (.is-drawer-sliding
+		// in style.scss), so the class comes off once the slide ends. A standing
+		// transition would also play when a resize crosses into the mobile layout.
+		drawerBlock.addEventListener( 'transitionend', ( e ) => {
+			if ( e.target === drawerBlock && e.propertyName === 'transform' ) {
+				drawerBlock.classList.remove( 'is-drawer-sliding' );
+			}
+		} );
+
+		// While the drawer is open, everything else on the page is inert, so
+		// nothing behind the scrim can be reached by pointer, keyboard or screen
+		// reader. aria-modal (see openDrawer()) says the same to assistive tech,
+		// but support for it is uneven; inert is what enforces it. Walks up from
+		// the panel marking each level's siblings, skipping the scrim (a tap on
+		// it closes the drawer), and on close undoes only what it set.
+		let inertedByDrawer = [];
+		const setPageInert = ( on ) => {
+			if ( ! on ) {
+				inertedByDrawer.forEach( ( el ) => { el.inert = false; } );
+				inertedByDrawer = [];
+				return;
+			}
+			for ( let el = drawerBlock; el.parentElement && el !== document.body; el = el.parentElement ) {
+				for ( const sibling of el.parentElement.children ) {
+					if ( sibling === el || sibling === overlay || sibling.inert ) continue;
+					sibling.inert = true;
+					inertedByDrawer.push( sibling );
+				}
+			}
+		};
+
+		const openDrawer = () => {
+			// Open, the panel is a modal dialog (WAI-ARIA APG dialog pattern),
+			// named by its existing "Section navigation" label. Set before the
+			// panel becomes visible, so it is announced as a dialog from the
+			// start. render.php explains why the element is a div.
+			drawerBlock.setAttribute( 'role', 'dialog' );
+			drawerBlock.setAttribute( 'aria-modal', 'true' );
+			setPageInert( true );
+			drawerBlock.classList.add( 'is-drawer-sliding', 'is-drawer-open' );
+			overlay.classList.add( 'is-open' );
+			toggle.setAttribute( 'aria-expanded', 'true' );
+			// The drawer's own page-scroll lock, not the header overlay's
+			// .no-scroll; style.scss explains why.
+			root.classList.add( 'scn-drawer-scroll-lock' );
+			// Focus the panel itself, not its first control: that is the filter
+			// input, and focusing it would raise the on-screen keyboard. Only
+			// focusable while open, so a click in the desktop sidebar's padding
+			// never focuses the whole nav.
+			drawerBlock.setAttribute( 'tabindex', '-1' );
+			drawerBlock.focus( { preventScroll: true } );
+			drawerBlock.dispatchEvent( new Event( 'scn:drawer-open' ) );
+		};
+
+		const closeDrawer = ( { restoreFocus = true, animate = true } = {} ) => {
+			if ( ! isOpen() ) return;
+			drawerBlock.classList.toggle( 'is-drawer-sliding', animate );
+			drawerBlock.classList.remove( 'is-drawer-open' );
+			// Back to the plain navigation landmark it is when closed. The page
+			// comes back before focus returns to the toggle, which is part of it.
+			drawerBlock.setAttribute( 'role', 'navigation' );
+			drawerBlock.removeAttribute( 'aria-modal' );
+			setPageInert( false );
+			overlay.classList.remove( 'is-open' );
+			toggle.setAttribute( 'aria-expanded', 'false' );
+			root.classList.remove( 'scn-drawer-scroll-lock' );
+			drawerBlock.removeAttribute( 'tabindex' );
+			if ( restoreFocus ) toggle.focus();
+		};
+
+		toggle.addEventListener( 'click', openDrawer );
+		overlay.addEventListener( 'click', () => closeDrawer() );
+		closeBar.querySelector( 'button' ).addEventListener( 'click', () => closeDrawer() );
+
+		// Escape closes the drawer, as it does any modal dialog (WAI-ARIA APG
+		// dialog pattern), and closeDrawer() hands focus back to the toggle.
+		// Listened for on the document so it works wherever focus has ended up,
+		// not only inside the panel. From the filter it also clears the query
+		// (see Filter above).
+		document.addEventListener( 'keydown', ( e ) => {
+			if ( e.key === 'Escape' && isOpen() ) closeDrawer();
+		} );
+
+		drawerBlock.addEventListener( 'keydown', ( e ) => {
+			if ( ! isOpen() || e.key !== 'Tab' ) return;
+
+			// Keep Tab inside the open drawer. Rows in collapsed or filtered-out
+			// lists have no layout box, so they drop out of the cycle.
+			const focusable = Array.from(
+				drawerBlock.querySelectorAll( 'a[href], button:not([disabled]), input:not([disabled])' )
+			).filter( ( el ) => el.getClientRects().length );
+			if ( ! focusable.length ) return;
+			const first = focusable[ 0 ];
+			const last = focusable[ focusable.length - 1 ];
+
+			if ( e.shiftKey && ( document.activeElement === first || document.activeElement === drawerBlock ) ) {
+				e.preventDefault();
+				last.focus();
+			} else if ( ! e.shiftKey && document.activeElement === last ) {
+				e.preventDefault();
+				first.focus();
+			}
+		} );
+
+		// A link to somewhere else on this page leaves the reader here, so get
+		// the drawer out of the way of its target. Links to other pages just
+		// navigate.
+		drawerBlock.addEventListener( 'click', ( e ) => {
+			const link = e.target.closest( 'a[href]' );
+			if ( ! link || ! isOpen() ) return;
+			if ( link.hash && link.origin === window.location.origin && link.pathname === window.location.pathname ) {
+				closeDrawer( { restoreFocus: false } );
+			}
+		} );
+
+		// Back to the side-by-side layout: the nav is a column again, so drop the
+		// open state and the scroll lock with it, without a slide. A slide cut
+		// short by the resize never fires transitionend, so its class goes too;
+		// left on, the next resize into mobile would animate.
+		mobileQuery.addEventListener( 'change', ( e ) => {
+			drawerBlock.classList.remove( 'is-drawer-sliding' );
+			if ( ! e.matches ) closeDrawer( { restoreFocus: false, animate: false } );
+		} );
+
+		// The toggle keeps step with Back to Top (to-top.js). It shares Back to
+		// Top's spot until that slides in partway down the page (.to-top-shown),
+		// then stacks above it (.is-stacked). Near the bottom of the page,
+		// to-top.js drops Back to Top out of its fixed spot into the top of the
+		// footer (.to-top-relative), and the toggle follows it there
+		// (.is-anchored). See style.scss for both. Checked a frame after each
+		// scroll, once to-top.js has updated #to-top's classes for it.
+		const toTop = document.getElementById( 'to-top' );
+		if ( toTop ) {
+			let frame = 0;
+
+			const followToTop = () => {
+				frame = 0;
+				toggle.classList.toggle( 'is-stacked', toTop.classList.contains( 'to-top-shown' ) );
+
+				const anchored = mobileQuery.matches && toTop.classList.contains( 'to-top-relative' );
+				toggle.classList.toggle( 'is-anchored', anchored );
+				if ( ! anchored ) {
+					toggle.style.removeProperty( 'top' );
+					toggle.style.removeProperty( 'left' );
+					return;
+				}
+
+				// Nudge the toggle's box onto #to-top's by however far apart they
+				// measure. Starting from 0, 0 the first time means the nudge works
+				// whichever ancestor the toggle ends up positioned against. Rerun
+				// on later scrolls, it only writes if the page has shifted under
+				// the pair since (late images, a section opening above).
+				if ( ! toggle.style.top ) {
+					toggle.style.top = '0px';
+					toggle.style.left = '0px';
+				}
+				const from = toggle.getBoundingClientRect();
+				const to = toTop.getBoundingClientRect();
+				// The measured box includes the toggle's transform: the .is-stacked
+				// lift, possibly still mid-transition. Adding back whatever it is
+				// right now leaves dy as the box's own move, so the lift stays
+				// applied rather than being nudged away.
+				const lift = new DOMMatrixReadOnly( getComputedStyle( toggle ).transform ).m42;
+				const dy = to.top - from.top + lift;
+				const dx = to.left - from.left;
+				if ( Math.abs( dy ) < 0.5 && Math.abs( dx ) < 0.5 ) return;
+				toggle.style.top = `${ parseFloat( toggle.style.top ) + dy }px`;
+				toggle.style.left = `${ parseFloat( toggle.style.left ) + dx }px`;
+			};
+
+			const queueFollow = () => {
+				if ( ! frame ) frame = requestAnimationFrame( followToTop );
+			};
+
+			window.addEventListener( 'scroll', queueFollow, { passive: true } );
+			window.addEventListener( 'resize', queueFollow );
+			// #to-top slides in with a transform, and measuring it mid-slide
+			// would leave the toggle short of where it comes to rest.
+			toTop.addEventListener( 'transitionend', queueFollow );
+			queueFollow();
+		}
+	}
 } );

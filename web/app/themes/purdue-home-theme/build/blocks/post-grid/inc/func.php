@@ -447,7 +447,9 @@ if (!function_exists('purdue_post_grid_get_filters')) {
         ]);
 
         $filters          = purdue_post_grid_default_filters();
-        $filters['paged'] = max(1, (int) get_query_var('paged'));
+        $filters['paged'] = isset($_GET['pg'])
+            ? max(1, (int) $_GET['pg'])
+            : max(1, (int) get_query_var('paged'), (int) get_query_var('page'));
 
         if ($a['addPostTypeFilter'] && isset($_GET['custom_post_type'])) {
             $val = $_GET['custom_post_type'];

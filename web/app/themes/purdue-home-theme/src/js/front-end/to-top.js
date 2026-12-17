@@ -17,19 +17,18 @@ if(toTop){
       top: 0,
       behavior: scroll
     })
-  })
+  });
 
-  toTop.addEventListener('keydown', (e) => {
+ toTop.addEventListener('keydown', (e) => {
     if (e.key === 'Enter' || e.key === ' ') {
       e.preventDefault();
+      content.focus({preventScroll: true});
       window.scroll({
         top: 0,
         behavior: scroll
       })
-      content.focus();
     }
-  })    
-
+  }) 
 
   window.addEventListener('scroll', () => {
     if (window.scrollY > 600) {

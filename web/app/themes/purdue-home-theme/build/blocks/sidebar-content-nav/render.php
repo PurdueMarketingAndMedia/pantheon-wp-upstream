@@ -12,8 +12,12 @@ $contact_label = $attributes['contactLabel']   ?? 'Contact';
 $block_id      = $attributes['id']             ?? '';
 $class_name    = $attributes['className']      ?? '';
 
+// 'sidebar': sticky beside the content; a slide-in drawer on mobile (frontend.js).
+// 'inline':  part of the page content, e.g. under a landing page's hero and intro.
+$display_mode = ( $attributes['displayMode'] ?? 'sidebar' ) === 'inline' ? 'inline' : 'sidebar';
+
 $wrapper_id    = $block_id ? ' id="' . esc_attr( $block_id ) . '"' : '';
-$wrapper_class = trim( 'scn-block ' . esc_attr( $class_name ) );
+$wrapper_class = trim( 'scn-block scn-block--' . $display_mode . ' ' . esc_attr( $class_name ) );
 
 // Unique IDs per-render so multiple instances on one page don't collide.
 $instance_uid   = wp_unique_id( 'scn-' );
@@ -41,6 +45,59 @@ if ( ! function_exists( 'scn_is_current_item' ) ) {
 		}
 		$item_path = untrailingslashit( (string) ( $parts['path'] ?? '' ) );
 		return $item_path === $current_path;
+	}
+}
+
+/**
+ * Render the <li>s for one level below L1 (L2 – L4).
+ *
+ * Every level from L2 down shares one pattern: a leaf is a plain link, and an
+ * item with children is its link plus a chevron toggle, with the children in a
+ * nested list underneath. L4 is the deepest level rendered; anything nested
+ * below an L4 item is dropped, which leaves that item a plain link.
+ *
+ * $ctx carries the per-menu state built by scn_render_menu(): the
+ * parent → children map, the current item, its expanded ancestors, the
+ * instance uid used for aria-controls ids, and the chevron markup.
+ */
+if ( ! function_exists( 'scn_render_items' ) ) {
+	function scn_render_items( $items, $level, $ctx ) {
+		$output = '';
+
+		foreach ( $items as $item ) {
+			$item_id      = (int) $item->ID;
+			$kids         = $level < 4 ? ( $ctx['children'][ $item_id ] ?? [] ) : [];
+			$text         = esc_html( $item->title );
+			$url          = esc_url( $item->url );
+			$is_current   = ( $item_id === $ctx['current_id'] );
+			$link_class   = 'scn-nav__link scn-nav__link--l' . $level . ( $is_current ? ' is-active' : '' );
+			$aria_current = $is_current ? ' aria-current="page"' : '';
+
+			if ( ! empty( $kids ) ) {
+				$is_expanded  = isset( $ctx['ancestor_ids'][ $item_id ] ) || $is_current;
+				$controls_id  = $ctx['uid'] . '-l' . $level . '-' . $item_id;
+				$item_class   = 'scn-nav__item scn-nav__item--l' . $level . ' scn-nav__item--expandable' . ( $is_expanded ? ' is-open' : '' ) . ( $is_current ? ' is-active' : '' );
+				$toggle_label = esc_attr( 'Toggle ' . wp_strip_all_tags( $item->title ) . ' submenu' );
+
+				$output .= '<li class="' . $item_class . '">';
+				$output .= '<a href="' . $url . '" class="' . $link_class . '"' . $aria_current . '>' . $text . '</a>';
+				$output .= '<button type="button" class="scn-nav__trigger scn-nav__trigger--l' . $level . '" aria-expanded="' . ( $is_expanded ? 'true' : 'false' ) . '" aria-controls="' . $controls_id . '" aria-label="' . $toggle_label . '">';
+				$output .= $ctx['chevron'];
+				$output .= '</button>';
+				$output .= '<ul id="' . $controls_id . '" class="scn-nav__children scn-nav__children--l' . ( $level + 1 ) . '"' . ( $is_expanded ? '' : ' hidden' ) . '>';
+				$output .= scn_render_items( $kids, $level + 1, $ctx );
+				$output .= '</ul>';
+				$output .= '</li>';
+			} else {
+				$item_class = 'scn-nav__item scn-nav__item--l' . $level . ( $is_current ? ' is-active' : '' );
+
+				$output .= '<li class="' . $item_class . '">';
+				$output .= '<a href="' . $url . '" class="' . $link_class . '" data-href="' . $url . '"' . $aria_current . '>' . $text . '</a>';
+				$output .= '</li>';
+			}
+		}
+
+		return $output;
 	}
 }
 
@@ -84,9 +141,19 @@ if ( ! function_exists( 'scn_render_menu' ) ) {
 			}
 		}
 
-		$plus_icon  = '<svg class="scn-nav__icon scn-nav__icon--plus" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="10"/><path d="M12 8v8M8 12h8"/></svg>';
-		$minus_icon = '<svg class="scn-nav__icon scn-nav__icon--minus" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="10"/><path d="M8 12h8"/></svg>';
-		$chevron    = '<svg class="scn-nav__icon scn-nav__icon--chevron" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polyline points="6 9 12 15 18 9"/></svg>';
+		// Circle-plus drawn on the accordion block's grid (52px box, r24 circle, 4px
+		// stroke) so it reads as the same control. An open section turns it 45° into
+		// the circle-x close icon, as the accordion does — see style.scss.
+		$toggle_icon = '<svg class="scn-nav__icon scn-nav__icon--toggle" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 52 52" fill="none" stroke="currentColor" stroke-width="4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="26" cy="26" r="24"/><path d="M26 14v24M14 26h24"/></svg>';
+		$chevron     = '<svg class="scn-nav__icon scn-nav__icon--chevron" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polyline points="6 9 12 15 18 9"/></svg>';
+
+		$ctx = [
+			'children'     => $children,
+			'current_id'   => $current_id,
+			'ancestor_ids' => $ancestor_ids,
+			'uid'          => $uid,
+			'chevron'      => $chevron,
+		];
 
 		$output  = '<div class="scn-nav-group">';
 		$output .= '<ul class="scn-nav">';
@@ -112,7 +179,7 @@ if ( ! function_exists( 'scn_render_menu' ) ) {
 				$output .= '<li class="' . $l1_item_class . '">';
 				$output .= '<button type="button" class="scn-nav__trigger scn-nav__trigger--l1" aria-expanded="' . $l1_aria_expand . '" aria-controls="' . $controls_id . '">';
 				$output .= '<span class="scn-nav__label">' . $text . '</span>';
-				$output .= $plus_icon . $minus_icon;
+				$output .= $toggle_icon;
 				$output .= '</button>';
 				$output .= '<ul id="' . $controls_id . '" class="scn-nav__children"' . $l1_hidden_attr . '>';
 
@@ -141,55 +208,7 @@ if ( ! function_exists( 'scn_render_menu' ) ) {
 					$output .= '</li>';
 				}
 
-				foreach ( $kids as $child ) {
-					$child_id   = (int) $child->ID;
-					$grandkids  = $children[ $child_id ] ?? [];
-					$child_text = esc_html( $child->title );
-					$child_url  = esc_url( $child->url );
-					$is_current_l2  = ( $child_id === $current_id );
-					$is_expanded_l2 = isset( $ancestor_ids[ $child_id ] ) || $is_current_l2;
-
-					if ( ! empty( $grandkids ) ) {
-						$l2_controls      = $uid . '-l2-' . esc_attr( $child_id );
-						$l2_item_class    = 'scn-nav__item scn-nav__item--l2 scn-nav__item--expandable' . ( $is_expanded_l2 ? ' is-open' : '' ) . ( $is_current_l2 ? ' is-active' : '' );
-						$l2_aria_expand   = $is_expanded_l2 ? 'true' : 'false';
-						$l2_hidden_attr   = $is_expanded_l2 ? '' : ' hidden';
-						$l2_link_cls      = 'scn-nav__link scn-nav__link--l2' . ( $is_current_l2 ? ' is-active' : '' );
-						$l2_aria_current  = $is_current_l2 ? ' aria-current="page"' : '';
-						$l2_toggle_label  = esc_attr( 'Toggle ' . wp_strip_all_tags( $child->title ) . ' submenu' );
-
-						$output .= '<li class="' . $l2_item_class . '">';
-						$output .= '<a href="' . $child_url . '" class="' . $l2_link_cls . '"' . $l2_aria_current . '>' . $child_text . '</a>';
-						$output .= '<button type="button" class="scn-nav__trigger scn-nav__trigger--l2" aria-expanded="' . $l2_aria_expand . '" aria-controls="' . $l2_controls . '" aria-label="' . $l2_toggle_label . '">';
-						$output .= $chevron;
-						$output .= '</button>';
-						$output .= '<ul id="' . $l2_controls . '" class="scn-nav__children scn-nav__children--l3"' . $l2_hidden_attr . '>';
-						foreach ( $grandkids as $grandchild ) {
-							$gc_id    = (int) $grandchild->ID;
-							$gc_url   = esc_url( $grandchild->url );
-							$gc_text  = esc_html( $grandchild->title );
-							$gc_is_current = ( $gc_id === $current_id );
-							$gc_item_class = 'scn-nav__item scn-nav__item--l3' . ( $gc_is_current ? ' is-active' : '' );
-							$gc_link_class = 'scn-nav__link scn-nav__link--l3' . ( $gc_is_current ? ' is-active' : '' );
-							$gc_aria_current = $gc_is_current ? ' aria-current="page"' : '';
-
-							$output .= '<li class="' . $gc_item_class . '">';
-							$output .= '<a href="' . $gc_url . '" class="' . $gc_link_class . '" data-href="' . $gc_url . '"' . $gc_aria_current . '>' . $gc_text . '</a>';
-							$output .= '</li>';
-						}
-						$output .= '</ul>';
-						$output .= '</li>';
-					} else {
-						// L2 plain link.
-						$l2_item_class   = 'scn-nav__item scn-nav__item--l2' . ( $is_current_l2 ? ' is-active' : '' );
-						$l2_link_class   = 'scn-nav__link scn-nav__link--l2' . ( $is_current_l2 ? ' is-active' : '' );
-						$l2_aria_current = $is_current_l2 ? ' aria-current="page"' : '';
-
-						$output .= '<li class="' . $l2_item_class . '">';
-						$output .= '<a href="' . $child_url . '" class="' . $l2_link_class . '" data-href="' . $child_url . '"' . $l2_aria_current . '>' . $child_text . '</a>';
-						$output .= '</li>';
-					}
-				}
+				$output .= scn_render_items( $kids, 2, $ctx );
 
 				$output .= '</ul>';
 				$output .= '</li>';
@@ -241,9 +260,16 @@ if ( ! function_exists( 'scn_section_label' ) ) {
 	}
 }
 
-$section_label = scn_section_label( $menu_ids );
+// Inline, the nav sits under the page's own heading and intro, which already
+// name the section, so the label is a sidebar-only device.
+$section_label = 'sidebar' === $display_mode ? scn_section_label( $menu_ids ) : '';
+
+// A div with role="navigation" rather than a <nav>: as the mobile drawer, the
+// element is a modal dialog while open (frontend.js swaps the role), and HTML
+// doesn't allow role="dialog" on a <nav>. Everywhere else it is the same
+// navigation landmark a <nav> would be.
 ?>
-<nav<?php echo $wrapper_id; ?> class="<?php echo $wrapper_class; ?>" aria-label="Section navigation">
+<div<?php echo $wrapper_id; ?> class="<?php echo $wrapper_class; ?>" role="navigation" aria-label="Section navigation">
 	<?php if ( '' !== $section_label ) : ?>
 		<p class="scn-section-title"><?php echo esc_html( $section_label ); ?></p>
 	<?php endif; ?>
@@ -297,4 +323,4 @@ $section_label = scn_section_label( $menu_ids );
 			</ul>
 		</aside>
 	<?php endif; ?>
-</nav>
+</div>

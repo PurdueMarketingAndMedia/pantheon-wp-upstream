@@ -8,7 +8,7 @@
 
 /**
  * The SEO Framework plugin
- * Copyright (C) 2019 - 2025 Sybre Waaijer, CyberWire B.V. (https://cyberwire.nl/)
+ * Copyright (C) 2019 - 2026 Sybre Waaijer, CyberWire B.V. (https://cyberwire.nl/)
  *
  * This program is free software: you can redistribute it and/or modify
  * it under the terms of the GNU General Public License version 3 as published
@@ -90,9 +90,11 @@ window.tsfLe = function () {
 	 * Sets inline post values for quick-edit.
 	 *
 	 * @since 4.0.0
+	 * @since 5.2.0 Now passes the placeholder to `tsfPropose.syncProposed()`.
 	 * @access private
 	 */
 	function _setInlinePostValues() {
+
 		for ( const option in fieldsData ) {
 			const params  = fieldsData[ option ];
 			const element = document.getElementById( 'autodescription-quick[%s]'.replace( '%s', option ) );
@@ -104,13 +106,17 @@ window.tsfLe = function () {
 
 				// Do `sprintf( 'Default (%s)', params.default )`.
 				const _default = element.querySelector( '[value="0"]' );
+
 				if ( _default )
-					_default.innerHTML = _default.innerHTML.replace( '%s', tsf.escapeString( tsf.decodeEntities( params.default ) ) );
+					_default.textContent = ( _default.textContent || '' ).replace( '%s', params.default ?? '' );
 			} else {
 				element.value = tsf.decodeEntities( params.value );
 
-				if ( params.placeholder?.length )
+				if ( params.placeholder?.length ) {
 					element.placeholder = tsf.decodeEntities( params.placeholder );
+
+					window.tsfPropose?.syncProposed( element );
+				}
 			}
 		}
 	}
@@ -146,6 +152,7 @@ window.tsfLe = function () {
 			visibility = 'private';
 		} else {
 			const pass = inlineEditWrap?.querySelector( '[name=post_password]' )?.value;
+
 			// If password type is filled, but the password is falsy, then assume public. This is a bug in WP.
 			if ( pass?.length && '0' !== pass )
 				visibility = 'password';
@@ -213,6 +220,7 @@ window.tsfLe = function () {
 			 * @function
 			 */
 			const setTitleVisibilityPrefix = () => {
+
 				let prefixValue = '';
 
 				switch ( _getPostVisibility( id ) ) {
@@ -244,6 +252,7 @@ window.tsfLe = function () {
 		 * @param {Event} event
 		 */
 		const setDefaultTitle = event => {
+
 			const target     = ( event.originalEvent || event ).target,
 				  inputTitle = target.value?.trim() || '';
 
@@ -320,6 +329,7 @@ window.tsfLe = function () {
 		tsfDescription.setInputElement( descInput );
 
 		const state = JSON.parse( document.getElementById( `tsfLeDescriptionData[${id}]` )?.dataset.leDescription || 0 );
+
 		if ( state ) {
 			tsfDescription.updateStateOf( descId, 'allowReferenceChange', ! state.refDescriptionLocked );
 			tsfDescription.updateStateOf( descId, 'defaultDescription', state.defaultDescription.trim() );
@@ -371,6 +381,7 @@ window.tsfLe = function () {
 		 * @function
 		 */
 		const updateCanonicalPlaceholder = () => {
+
 			tsfCanonical.updateStateOf(
 				canonicalId,
 				'showUrlPlaceholder',
@@ -389,7 +400,7 @@ window.tsfLe = function () {
 		const inlineEditWrap = document.getElementById( `edit-${id}` );
 
 		// The wrap should always exist, but since we didn't create it, we test for it.
-		if ( tsfCanonical.usingPermalinks && canonicalInput && inlineEditWrap ) switch ( _editType ) {
+		if ( tsfCanonical.canTrackUrlStructure( canonicalId ) && canonicalInput && inlineEditWrap ) switch ( _editType ) {
 			case 'post': { // rescope for there's reused block-scoped variables with 'tax'.
 				// We rewrote %pagename% to %postname% at `Meta\URI\Utils::get_url_permastruct()`.
 				const writePostname = tsfCanonical.structIncludes( canonicalId, '%postname%' );
@@ -433,6 +444,7 @@ window.tsfLe = function () {
 				 * @function
 				 */
 				const updateCanonical = () => {
+
 					if ( writePostname ) {
 						let activeSlug = '';
 
@@ -444,6 +456,7 @@ window.tsfLe = function () {
 							if ( '0' === activeSlug ) // '0' will be ignored by WP.
 								activeSlug = '';
 						}
+
 						// Slug falls back to the title, also if '0'. However, if the title is '0', it'll be used.
 						if ( ! activeSlug.length && postTitle.length )
 							activeSlug = tsfCanonical.sanitizeSlug( postTitle.substring( 0, 200 ) );
@@ -509,6 +522,7 @@ window.tsfLe = function () {
 					const parentIdInput = inlineEditWrap.querySelector( '[name=post_parent]' );
 
 					const updatePostName = () => {
+
 						// Title isn't used directly, but may be used if the slug isn't set.
 						postTitle = titleInput?.value ?? ''
 						postSlug  = postNameInput?.value ?? '';
@@ -521,6 +535,7 @@ window.tsfLe = function () {
 					if ( parentIdInput ) {
 						const updateParentSlug = tsfUtils.debounce(
 							async () => {
+
 								parentSlugs = await tsfPostSlugs.get( parentIdInput.value );
 								queueUpdateCanonical();
 							},
@@ -538,6 +553,7 @@ window.tsfLe = function () {
 						// We debounce the event listener since we're making AJAX requests.
 						const updateAuthor = tsfUtils.debounce(
 							async () => {
+
 								authorSlug = await tsfAuthorSlugs.get( authorIdInput.value );
 								queueUpdateCanonical();
 							},
@@ -560,6 +576,7 @@ window.tsfLe = function () {
 					const useDateFields = ! dateFields.some( v => v === null );
 
 					const getActiveDateValues = () => {
+
 						const values = dateFields.map( field => field.value );
 
 						// WordPress compensated for the 0-index month, we need to revert that.
@@ -570,6 +587,7 @@ window.tsfLe = function () {
 					}
 
 					const updateDateString = () => {
+
 						dateString = useDateFields
 							? new Date( ...getActiveDateValues() ).toISOString()
 							: state.publishDate;
@@ -589,14 +607,18 @@ window.tsfLe = function () {
 				// This is how window.inlineEditTax.save() gets the taxonomy (actually, it gets it from anywhere on the page).
 				const taxonomy = inlineEditWrap.querySelector( 'input[name=taxonomy]' )?.value || '';
 
-				const writeTaxonomy = tsfCanonical.structIncludes( canonicalId, `%${taxonomy}%` );
+				const writeTaxonomy  = tsfCanonical.structIncludes( canonicalId, `%${taxonomy}%` );
+				const writeTermId    = tsfCanonical.structIncludes( canonicalId, '%term_id%' );
+				const hasQueryString = tsfCanonical.isQueryStructure(
+					tsfCanonical.getStateOf( canonicalId, 'urlStructure' ),
+				);
 
 				let termSlug    = '',
 					termName    = '',
 					parentSlugs = [];
 
 				// Unpack post slugs.
-				if ( writeTaxonomy ) {
+				if ( writeTaxonomy && ! hasQueryString ) {
 					tsfTermSlugs.store( state.parentTermSlugs, taxonomy );
 					// We preemptively write here because the selection might be unavailable.
 					parentSlugs = state.parentTermSlugs.map( term => term.slug ); // isHierarchical is checked in PHP for this.
@@ -604,10 +626,12 @@ window.tsfLe = function () {
 
 				/**
 				 * @since 5.1.0
+				 * @since 5.2.0 Now omits parent slugs for query-based term permalinks. See `get_term_link()`.
 				 *
 				 * @function
 				 */
 				const updateCanonical = () => {
+
 					if ( writeTaxonomy ) {
 						let activeSlug = '';
 
@@ -619,6 +643,7 @@ window.tsfLe = function () {
 							if ( '0' === activeSlug ) // '0' will be ignored by WP.
 								activeSlug = '';
 						}
+
 						// Slug falls back to the title.
 						if ( ! activeSlug.length && termName.length )
 							activeSlug = tsfCanonical.sanitizeSlug( termName.substring( 0, 200 ) );
@@ -627,8 +652,14 @@ window.tsfLe = function () {
 						if ( ! activeSlug.length )
 							activeSlug = id;
 
-						urlDataParts.set( `%${taxonomy}%`, [ ...parentSlugs, activeSlug ].join( '/' ) );
+						urlDataParts.set(
+							`%${taxonomy}%`,
+							hasQueryString ? activeSlug : [ ...parentSlugs, activeSlug ].join( '/' ),
+						);
 					}
+
+					if ( writeTermId )
+						urlDataParts.set( '%term_id%', id );
 
 					updateCanonicalPlaceholder();
 				}
@@ -639,6 +670,7 @@ window.tsfLe = function () {
 						  termSlugInput = inlineEditWrap.querySelector( '[name=slug]' );
 
 					const updateTermName = () => {
+
 						// Title isn't used directly, but may be used if the slug isn't set.
 						termName = termNameInput?.value ?? '';
 						termSlug = termSlugInput?.value ?? ''
@@ -662,6 +694,7 @@ window.tsfLe = function () {
 				 */
 				const setRobotsDefaultIndexingState = tsfUtils.debounce(
 					() => {
+
 						let _defaultIndexOption = indexSelect.querySelector( '[value="0"]' ),
 							indexDefaultValue   = '';
 
@@ -680,10 +713,7 @@ window.tsfLe = function () {
 						}
 
 						if ( _defaultIndexOption )
-							_defaultIndexOption.innerHTML = indexSelect.dataset.defaultI18n.replace(
-								'%s',
-								tsf.escapeString( tsf.decodeEntities( indexDefaultValue ) ),
-							);
+							_defaultIndexOption.textContent = ( indexSelect.dataset.defaultI18n || '' ).replace( '%s', indexDefaultValue ?? '' );
 
 						updateCanonicalPlaceholder();
 					},
@@ -705,6 +735,7 @@ window.tsfLe = function () {
 			 * @param {Number} value
 			 */
 			const setRobotsIndexingState = value => {
+
 				let type = '';
 
 				switch ( +value ) {
@@ -718,6 +749,7 @@ window.tsfLe = function () {
 						type = 'noindex';
 						break;
 				}
+
 				if ( 'noindex' === type ) {
 					canonicalPhState |= BNOINDEX;
 				} else {
@@ -760,6 +792,7 @@ window.tsfLe = function () {
 	 * @access private
 	 */
 	function _setListeners() {
+
 		document.addEventListener( 'tsfLeDispatchUpdate', _dispatchUpdate );
 		document.addEventListener( 'tsfLeUpdated', _updated );
 	}
@@ -780,6 +813,7 @@ window.tsfLe = function () {
 			_oldInlineEditTax;
 
 		_oldInlineEditPost = window.inlineEditPost?.edit;
+
 		if ( _oldInlineEditPost ) {
 			window.inlineEditPost.edit = function( id ) {
 
@@ -788,7 +822,8 @@ window.tsfLe = function () {
 				if ( 'object' === typeof id )
 					id = window.inlineEditPost?.getId( id );
 
-				if ( ! id ) return ret;
+				if ( ! id )
+					return ret;
 
 				_editType  = 'post';
 				fieldsData = JSON.parse( document.getElementById( `tsfLeData[${id}]` )?.dataset.le || 0 ) || {};
@@ -814,6 +849,7 @@ window.tsfLe = function () {
 		}
 
 		_oldInlineEditTax = window.inlineEditTax?.edit;
+
 		if ( _oldInlineEditTax ) {
 			window.inlineEditTax.edit = function( id ) {
 
@@ -822,7 +858,8 @@ window.tsfLe = function () {
 				if ( 'object' === typeof id )
 					id = window.inlineEditTax?.getId( id );
 
-				if ( ! id ) return ret;
+				if ( ! id )
+					return ret;
 
 				_editType  = 'tax';
 				fieldsData = JSON.parse( document.getElementById( `tsfLeData[${id}]` )?.dataset.le || 0 ) || {};
@@ -847,6 +884,7 @@ window.tsfLe = function () {
 
 		// Hook for bulk edit
 		const _oldBulkEdit = window.inlineEditPost?.setBulk;
+
 		if ( _oldBulkEdit ) {
 			window.inlineEditPost.setBulk = function () {
 
@@ -878,6 +916,7 @@ window.tsfLe = function () {
 		 * @function
 		 */
 		load: () => {
+
 			document.body.addEventListener( 'tsf-onload', _setListeners );
 			document.body.addEventListener( 'tsf-onload', _hijackListeners );
 		},

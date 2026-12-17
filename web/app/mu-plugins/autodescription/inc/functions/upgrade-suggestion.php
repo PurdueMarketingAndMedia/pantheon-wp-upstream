@@ -17,7 +17,7 @@ use The_SEO_Framework\{
 
 /**
  * The SEO Framework plugin
- * Copyright (C) 2018 - 2025 Sybre Waaijer, CyberWire B.V. (https://cyberwire.nl/)
+ * Copyright (C) 2018 - 2026 Sybre Waaijer, CyberWire B.V. (https://cyberwire.nl/)
  *
  * This program is free software: you can redistribute it and/or modify
  * it under the terms of the GNU General Public License version 3 as published
@@ -33,11 +33,11 @@ use The_SEO_Framework\{
  */
 
 /**
- * This file holds functions for installing TSFEM.
- * This file will only be called ONCE on plugin install, or upgrade from pre-v3.0.6.
+ * This file registers an upgrade suggestion notice.
+ * It is loaded on upgrade when a previous version exists, not on a new install.
  *
  * @since 3.0.6
- * @since 3.2.4 Applied namspacing to this file. All method names have changed.
+ * @since 3.2.4 Applied namespacing to this file. All method names have changed.
  * @access private
  */
 
@@ -58,6 +58,7 @@ _prepare( $previous_version, $current_version );
  * @since 4.1.3 Commented out sale notification conditions, as those can't be met anyway.
  * @since 4.2.1 No longer tests WP and PHP requirements for Extension Manager.
  * @since 4.2.7 Removed test for Extension Manager upgrade.
+ * @since 5.2.0 Now temporarily suggests sponsorship instead of the sale.
  * @access private
  *
  * @param string $previous_version The previous version the site upgraded from, if any.
@@ -68,18 +69,29 @@ function _prepare( $previous_version, $current_version ) {
 	// 0
 	// phpcs:ignore Universal.Operators.StrictComparisons.LooseEqual -- might be mixed types.
 	if ( $previous_version == $current_version ) return;
+
 	// 1
-	if ( \defined( 'TSF_DISABLE_SUGGESTIONS' ) && \TSF_DISABLE_SUGGESTIONS ) return;
+	if (
+		   \defined( 'TSF_DISABLE_SUGGESTIONS' )
+		&& \TSF_DISABLE_SUGGESTIONS
+	) {
+		return;
+	}
+
 	// 2
 	if ( ! \is_main_site() ) return;
 
-	$show_sale = true;
+	$show_notification = true;
+
 	if ( \function_exists( 'tsf_extension_manager' ) && method_exists( \tsf_extension_manager(), 'is_connected_user' ) ) {
-		$show_sale = ! \tsf_extension_manager()->is_connected_user();
+		$show_notification = ! \tsf_extension_manager()->is_connected_user();
 	}
-	if ( $show_sale ) {
+
+	if ( $show_notification ) {
 		// phpcs:ignore TSF.Performance.Opcodes.ShouldHaveNamespaceEscape
 		_suggest_temp_sale( $previous_version, $current_version );
+		// phpcs:ignore Squiz.PHP.CommentedOutCode.Found
+		// _suggest_sponsorship( $previous_version, $current_version );
 	}
 }
 
@@ -91,6 +103,7 @@ function _prepare( $previous_version, $current_version ) {
  * Win-win.
  *
  * @since 4.1.2
+ * @since 5.2.2 Updated copy, target version range, and expiration for the 2026 BFCM sale.
  * @access private
  *
  * @param string $previous_version The previous version the site upgraded from, if any.
@@ -98,17 +111,11 @@ function _prepare( $previous_version, $current_version ) {
  */
 function _suggest_temp_sale( $previous_version, $current_version ) {
 
-	if ( $previous_version < '5140' && $current_version < '5150' ) {
+	if ( $previous_version < '5220' && $current_version < '5230' ) {
 		Admin\Notice\Persistent::register_notice(
-			Markdown::convert(
-				\sprintf(
-					'<p>You\'re now on The SEO Framework v5.1.4 &mdash; thanks for sticking with us!</p><p>We spent the year [rethinking plugin distribution](%s). Because we\'re late, our BFCM sale runs 2 extra weeks: [50%% off extensions for life](%s).</p><p>This notice disappears December 16th or when dismissed.</p>',
-					'https://deploytroy.org/blog/official-release/',
-					'https://theseoframework.com/?p=3527',
-				),
-				[ 'a' ],
-				[ 'a_internal' => false ],
-			),
+			'<p>You\'re now on The SEO Framework v5.2.3 &mdash; thanks for sticking with us!</p>'
+			. '<p>Full author SEO controls arrived in v5.2.0. This update adds taxonomy base removal, which was originally planned for that release. Want to support what comes next? Claim a <a href="https://theseoframework.com/pricing/" target="_blank" rel="nofollow noreferrer noopener">50% BFCM discount<span class="screen-reader-text"> (opens in a new tab)</span><span aria-hidden="true" class="dashicons dashicons-external"></span></a> on extensions.</p>'
+			. '<p>This notice disappears on December 7th or when dismissed.</p>',
 			'suggest-sale',
 			[
 				'type'   => 'info',
@@ -121,8 +128,47 @@ function _suggest_temp_sale( $previous_version, $current_version ) {
 				'capability'   => 'install_plugins',
 				'user'         => 0,
 				'count'        => 42,
-				'timeout'      => strtotime( 'December 16th, 2025, 23:00GMT+1' ) - time(),
+				'timeout'      => strtotime( 'December 7th, 2026, 23:59 UTC' ) - time(),
 			],
 		);
 	}
+}
+
+/**
+ * Registers a sponsorship notification for applicable plugin users on upgrade.
+ *
+ * @since 5.2.0
+ * @access private
+ *
+ * @param string $previous_version The previous version the site upgraded from, if any.
+ * @param string $current_version  The current version of the site.
+ */
+function _suggest_sponsorship( $previous_version, $current_version ) {
+	// 5140 is the last shipped database version. 5150 was never released.
+	if ( $previous_version < '5150' && $current_version < '5210' )
+		Admin\Notice\Persistent::register_notice(
+			Markdown::convert(
+				\sprintf(
+					'<p>You\'re now on The SEO Framework v5.2.0 &mdash; thanks for sticking with us!</p><p>Full author SEO controls are here. [See what else is new](%s). If TSF saves you time, [sponsor its continued development on GitHub](%s).</p><p>This notice disappears when dismissed.</p>',
+					'https://theseoframework.com/?p=4681',
+					'https://github.com/sponsors/sybrew',
+				),
+				[ 'a' ],
+				[ 'a_internal' => false ],
+			),
+			'suggest-sponsorship',
+			[
+				'type'   => 'info',
+				'icon'   => false,
+				'escape' => false,
+			],
+			[
+				'screens'      => [],
+				'excl_screens' => [ 'update-core', 'post', 'term', 'upload', 'media', 'plugin-editor', 'plugin-install', 'themes', 'widgets', 'user', 'nav-menus', 'theme-editor', 'profile', 'export', 'site-health', 'export-personal-data', 'erase-personal-data' ],
+				'capability'   => 'install_plugins',
+				'user'         => 0,
+				'count'        => 42,
+				'timeout'      => strtotime( 'November 2nd, 2026, 23:00GMT+1' ) - time(),
+			],
+		);
 }

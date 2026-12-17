@@ -2,6 +2,10 @@
 @import "../../../src/style/front-end/overides/variables";
 @import "../../../node_modules/bulma/sass/utilities/mixins.sass";
 
+// Every toggle icon — the L1 circle and the L2/L3 chevrons — is centred on one
+// vertical axis this wide, at the right edge of the nav.
+$scn-icon-size: 22px;
+
 // Everything is nested under .scn-block so selectors have enough specificity
 // to win against the theme's generic `.main-content ul`, `.main-content ul ul`,
 // and `a` base styles without needing `!important`.
@@ -20,6 +24,12 @@
   max-height: calc(100vh - 3rem);
   overflow-y: auto;
   overflow-x: hidden;
+  // Keep the scrollbar's width reserved even when the nav is short enough not
+  // to scroll. Otherwise, with classic (non-overlay) scrollbars, expanding a
+  // section until the nav overflows narrows it by the 6px scrollbar and every
+  // right-aligned toggle icon jumps left. Applies to the desktop sidebar and
+  // the mobile drawer; overlay scrollbars and non-scrolling displays ignore it.
+  scrollbar-gutter: stable;
   // Small left padding so keyboard focus outlines on full-width L1/L2
   // items aren't clipped by overflow-x: hidden.
   padding-left: 0.25rem;
@@ -30,6 +40,9 @@
   &::-webkit-scrollbar-thumb { background: #d9d9d9; border-radius: 3px; }
   &::-webkit-scrollbar-thumb:hover { background: #bfbfbf; }
 
+  // Stacked mobile layout. Once frontend.js runs, the sidebar display swaps
+  // this for the drawer (see "Mobile drawer" below), so in practice it is the
+  // no-JS fallback. Inline display resets it (see "Inline display").
   @include mobile {
     position: static;
     max-height: none;
@@ -183,6 +196,12 @@
     padding: 0 0 0.25rem 1.25rem;
   }
 
+  // L4 indents one step further inside the L3 list and shares its rail, so it
+  // draws no border of its own.
+  ul.scn-nav__children--l4 {
+    padding: 0 0 0.25rem 1rem;
+  }
+
   // ─── Items (generic) ──────────────────────────────────────────────────────
 
   li.scn-nav__item {
@@ -271,17 +290,10 @@
     }
   }
 
-  // Plus / minus icons
-  .scn-nav__icon--plus  { display: block; }
-  .scn-nav__icon--minus { display: none; }
-
-  .scn-nav__item--l1.is-open {
-    .scn-nav__icon--plus  { display: none; }
-    .scn-nav__icon--minus { display: block; }
-
-    > .scn-nav__trigger--l1 {
-      //color: $aged-gold;
-    }
+  // An open section reads gold — label and icon — like the accordion's open
+  // state. Collapsed rows stay black.
+  .scn-nav__item--l1.is-open > .scn-nav__trigger--l1 {
+    color: $aged-gold;
   }
 
   // ─── L1 icons ─────────────────────────────────────────────────────────────
@@ -291,11 +303,25 @@
     stroke: $aged-gold;
   }
 
-  .scn-nav__icon--plus,
-  .scn-nav__icon--minus {
-    width: 22px;
-    height: 22px;
+  // The toggle and chevron icons take the trigger's text colour, so they follow
+  // its black / hover gold / open gold states. The external ↗ icon keeps the
+  // gold stroke above.
+  .scn-nav__icon--toggle,
+  .scn-nav__icon--chevron {
+    stroke: currentColor;
+  }
+
+  // Circle-plus that turns 45° into the circle-x when its section opens — the
+  // accordion block's open/close icon and motion (accordion/style.scss).
+  .scn-nav__icon--toggle {
+    width: $scn-icon-size;
+    height: $scn-icon-size;
     margin-top: 0.05em;
+    transition: transform 0.3s ease;
+  }
+
+  .scn-nav__item--l1.is-open > .scn-nav__trigger--l1 .scn-nav__icon--toggle {
+    transform: rotate(45deg);
   }
 
   .scn-nav__icon--external {
@@ -378,25 +404,32 @@
     }
   }
 
-  // L2 parent row: label link grows, caret toggle at the right, children wrap below.
-  .scn-nav__item--l2.scn-nav__item--expandable {
+  // L2/L3 parent row: label link grows, caret toggle at the right, children wrap below.
+  .scn-nav__item--l2.scn-nav__item--expandable,
+  .scn-nav__item--l3.scn-nav__item--expandable {
     display: flex;
     flex-wrap: wrap;
     align-items: stretch;
 
-    // Same flex-basis: 0 + min-width: 0 fix as L1 so a long L2 label wraps in
-    // its column rather than bumping the chevron toggle to the next line.
-    > a.scn-nav__link--l2 { flex: 1 1 0; min-width: 0; width: auto; }
+    // Same flex-basis: 0 + min-width: 0 fix as L1 so a long label wraps in its
+    // column rather than bumping the chevron toggle to the next line.
+    > a.scn-nav__link     { flex: 1 1 0; min-width: 0; width: auto; }
     > .scn-nav__children  { flex: 0 0 100%; }
   }
 
-  // Caret toggle button for L2 parents (icon only; the label is a separate <a>).
-  .scn-nav__trigger--l2 {
+  // Caret toggle button for L2/L3 parents (icon only; the label is a separate <a>).
+  // Its content box is exactly $scn-icon-size wide with no right padding, so the
+  // chevron centres on the same axis as the L1 circle, which is that wide and
+  // sits flush right too. The left padding only widens the tap target.
+  .scn-nav__trigger--l2,
+  .scn-nav__trigger--l3 {
     flex: 0 0 auto;
     display: flex;
     align-items: center;
-    width: auto;
-    padding: 0.45rem 0.5rem;
+    justify-content: center;
+    box-sizing: content-box;
+    width: $scn-icon-size;
+    padding: 0.45rem 0 0.45rem 0.5rem;
     margin: 0;
     background: none;
     border: none;
@@ -411,44 +444,34 @@
     width: 20px;
     height: 20px;
     flex-shrink: 0;
-    stroke: $aged-gold;
     transition: transform 0.2s ease;
   }
 
-  .scn-nav__item--l2.is-open {
-    // No background on the open caret — the trigger is now just the chevron,
-    // not the full row, so the gray hover/open fill would look out of place.
+  // Open: gold, flipped to point up. The `>` keeps an open L2 from flipping the
+  // chevrons of the L3 parents nested inside it.
+  .scn-nav__item--expandable.is-open > .scn-nav__trigger--l2,
+  .scn-nav__item--expandable.is-open > .scn-nav__trigger--l3 {
+    color: $aged-gold;
+
+    // No background on the open caret — the trigger is just the chevron, not
+    // the full row, so the gray hover/open fill would look out of place.
     .scn-nav__icon--chevron {
       transform: rotate(180deg);
     }
   }
 
-  // ─── L3 items ─────────────────────────────────────────────────────────────
+  // ─── L3 / L4 items ────────────────────────────────────────────────────────
 
-  li.scn-nav__item--l3 {
+  li.scn-nav__item--l3,
+  li.scn-nav__item--l4 {
     margin: 0;
-    position: relative;
-
-    &.is-active::before {
-      content: '';
-      // The generic li.scn-nav__item::before rule sets `display: none` to kill
-      // list markers. That rule's specificity is lower than ours, but per-
-      // property cascade still applies `display: none` here because we don't
-      // override it — so the gold bar must explicitly opt back in.
-      display: block;
-      position: absolute;
-      left: -21px;
-      top: 0;
-      bottom: 0;
-      width: 4px;
-      background: $boiler-gold;
-      pointer-events: none;
-    }
   }
 
   // NOTE: L3 links are <a>, not <ul> — the original selector was `ul.scn-nav__link--l3`
   // which meant L3 styles never applied and theme defaults (gold underline) showed.
-  a.scn-nav__link--l3 {
+  a.scn-nav__link--l3,
+  a.scn-nav__link--l4 {
+    position: relative;
     display: flex;
     justify-content: space-between;
     align-items: center;
@@ -472,7 +495,33 @@
     &.is-active,
     &[aria-current="page"] {
       font-weight: 600;
+
+      // Gold "you are here" bar, drawn back over the rail. It hangs off the link
+      // rather than the <li> so an open L3 parent's bar spans its own row, not
+      // the L4 list nested in the same <li>.
+      &::before {
+        content: '';
+        position: absolute;
+        top: 0;
+        bottom: 0;
+        width: 4px;
+        background: $boiler-gold;
+        pointer-events: none;
+      }
     }
+  }
+
+  // The bar's offset reaches back across the list indents to the rail (the L3
+  // list's 1px left border): from L3 that is the list's 1.25rem padding plus the
+  // border, and from L4 also the L4 list's own 1rem.
+  a.scn-nav__link--l3::before { left: calc(-1.25rem - 1px); }
+  a.scn-nav__link--l4::before { left: calc(-2.25rem - 1px); }
+
+  // L4 steps down a size from L3's 15px.
+  a.scn-nav__link--l4 {
+    padding-top: 0.3rem;
+    padding-bottom: 0.3rem;
+    font-size: 0.875rem;
   }
 
   // ─── Filter hidden state ──────────────────────────────────────────────────
@@ -578,15 +627,181 @@
     }
   }
 
+  // ─── Inline display ───────────────────────────────────────────────────────
+  // The block's "Inline" display, also used for category-link-panel's menu
+  // column. The nav is part of the page content — e.g. under a landing page's
+  // hero and intro — rather than a sidebar beside it, so none of the sidebar
+  // behaviour applies at any width: no sticking, no scroll container, no
+  // stacked-sidebar rule on mobile, and no drawer (frontend.js only builds one
+  // for the sidebar display).
+
+  &.scn-block--inline {
+    position: static;
+    max-height: none;
+    overflow: visible;
+    padding-right: 0;
+
+    @include mobile {
+      margin-top: 0;
+      padding-top: 0;
+      border-top: none;
+    }
+
+    // Relative for the same reason as on mobile above: the block doesn't
+    // scroll, and a sticky bar would latch onto the viewport and follow the
+    // reader down the page instead.
+    .scn-filter {
+      position: relative;
+    }
+  }
+
+  // ─── Mobile drawer ────────────────────────────────────────────────────────
+  // Sidebar display below the tablet breakpoint, once frontend.js has added
+  // .has-drawer plus the toggle button and overlay it drives (styled after this
+  // block). The nav is restyled in place as an off-canvas panel rather than
+  // moved in the DOM; frontend.js explains why.
+
+  // Close control, appended by frontend.js; only shown while the nav is a
+  // drawer. A span rather than a div so it can't take over
+  // `.scn-nav-group:last-of-type` above.
+  .scn-drawer-close {
+    display: none;
+  }
+
+  @include mobile {
+    &.has-drawer {
+      position: fixed;
+      top: 0;
+      right: 0;
+      bottom: 0;
+      // Above the sticky header (1000/1001) and the 1002 overlay. The header's
+      // search/menu overlay also sits at 1003, but the two can't be open at
+      // once: this panel's overlay covers the header's menu button.
+      z-index: 1003;
+      // Wide enough for the nav, narrow enough to leave a strip of the page
+      // visible under the overlay, as in the design.
+      width: min(86vw, 24rem);
+      max-height: none;
+      // Undo the base rule's `align-self: flex-start` (there for the sticky
+      // desktop column). Current browsers apply align-self to fixed boxes too,
+      // and flex-start sizes the panel to its content instead of letting
+      // top/bottom stretch it to the viewport — a long nav then runs off the
+      // bottom of the screen and takes the close button with it.
+      align-self: auto;
+      margin: 0;
+      padding: 2rem 1.5rem 0 1.75rem;
+      border-top: none;
+      // Column flex so the close control can be pushed to the bottom of a
+      // short nav (margin-top: auto) and stick there on a long one.
+      display: flex;
+      flex-direction: column;
+      overflow-x: hidden;
+      overflow-y: auto;
+      overscroll-behavior: contain;
+      background: $white;
+      transform: translateX(100%);
+      visibility: hidden;
+
+      &.is-drawer-open {
+        transform: none;
+        visibility: visible;
+      }
+
+      // The header search/menu overlay's motion (0.3s linear, fadeInHeader in
+      // navigation.scss), run sideways from the right. Visibility flips only
+      // once the slide-out ends, which keeps the panel out of the tab order
+      // when closed without cutting the animation short.
+      //
+      // Only while frontend.js is opening or closing the drawer
+      // (.is-drawer-sliding), never as a standing transition. Resizing into the
+      // mobile layout moves the panel from its desktop column to off-screen,
+      // and a standing transition plays that as a visible slide.
+      &.is-drawer-sliding {
+        transition: transform 0.3s linear, visibility 0s linear 0.3s;
+
+        &.is-drawer-open {
+          transition: transform 0.3s linear;
+        }
+      }
+
+      // frontend.js focuses the panel itself on open; the outline would just
+      // frame the whole drawer.
+      &:focus {
+        outline: none;
+      }
+
+      // The panel is a scroll container again, so the filter bar can stick to
+      // its top as it does in the desktop sidebar.
+      .scn-filter {
+        position: sticky;
+      }
+
+      // The label exists for the stacked layout, where the nav lands far below
+      // the content it belongs to. Opened from the page, it isn't needed.
+      .scn-section-title {
+        display: none;
+      }
+
+      // Bottom of the panel, within thumb reach; sticks there over a long nav.
+      .scn-drawer-close {
+        position: sticky;
+        bottom: 0;
+        z-index: 2;
+        display: flex;
+        justify-content: flex-end;
+        margin-top: auto;
+        padding: 1rem 0 1.25rem;
+        background: $white;
+      }
+    }
+  }
+
+  .scn-drawer-close__button {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    width: 44px;
+    height: 44px;
+    padding: 0;
+    margin: 0;
+    color: $black;
+    background: none;
+    border: none;
+    border-radius: 100%;
+    cursor: pointer;
+    transition: color 0.15s ease;
+
+    svg {
+      width: 40px;
+      height: 40px;
+    }
+
+    &:hover {
+      color: $aged-gold;
+    }
+
+    &:focus {
+      outline: none;
+    }
+
+    &:focus-visible {
+      outline: 2px solid $aged-gold;
+      outline-offset: 2px;
+    }
+  }
+
   // ─── Reduced motion ───────────────────────────────────────────────────────
 
   @media (prefers-reduced-motion: reduce) {
+    &.has-drawer.is-drawer-sliding,
+    &.has-drawer.is-drawer-sliding.is-drawer-open,
     .scn-filter__input,
     .scn-nav__trigger,
     .scn-nav__link,
     .scn-nav__icon,
     .scn-contact-box__link,
-    .scn-contact-box__link::after {
+    .scn-contact-box__link::after,
+    .scn-drawer-close__button {
       transition: none;
     }
   }
@@ -597,5 +812,156 @@
     position: static;
     max-height: none;
     overflow: visible;
+  }
+}
+
+// ─── Drawer toggle + overlay ──────────────────────────────────────────────────
+// Created by frontend.js beside the nav for the mobile drawer. Both are taken
+// out of flow (fixed, or the toggle absolute once it follows Back to Top into
+// the footer), so their place in the DOM only sets tab order: the toggle comes
+// where the nav used to, after the page content.
+
+// How far the toggle's circle sits above Back to Top's: one circle plus a gap.
+$scn-toggle-lift: calc(56px + 0.75rem);
+
+// Floating "open sidebar" button. It copies #to-top's box exactly — same right
+// and bottom offsets, font-size and padding at each width, same 56px circle with
+// its 0.5rem bottom margin (src/style/front-end/components/to-top.scss) — so it
+// sits in Back to Top's spot while Back to Top is hidden, near the top of the
+// page. Once Back to Top slides in, frontend.js adds .is-stacked and this lifts
+// by $scn-toggle-lift to make room; the two circles then share a column
+// whatever padding the browser gives buttons.
+.scn-drawer-toggle {
+  position: fixed;
+  right: 5rem;
+  bottom: 5rem;
+  // One above #to-top's 999: its padded box reaches up over the bottom of this
+  // circle, and the circle has to win the tap.
+  z-index: 1000;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  margin: 0;
+  font-size: 1.5rem;
+  background: none;
+  border: none;
+  // Only the circle takes taps, not the transparent padding copied from #to-top.
+  pointer-events: none;
+  // Moves up and down with Back to Top's own slide in and out (#to-top's
+  // `transition: transform 0.2s ease`), so the pair never overlaps mid-move.
+  transition: transform 0.2s ease;
+
+  @media (max-width: 414px) {
+    right: 2rem;
+    padding: 1.2rem;
+  }
+
+  @include tablet {
+    display: none;
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    transition: none;
+  }
+
+  // No focus styles of its own. #to-top has none either, so both buttons get
+  // the browser's default focus ring around the same-sized box and read as
+  // one pair.
+
+  // Stacked above Back to Top while it is showing. The lift is a transform on
+  // the whole box, not just the circle, so the focus ring still frames this
+  // button rather than Back to Top.
+  &.is-stacked {
+    transform: translateY(calc(-1 * #{$scn-toggle-lift}));
+  }
+
+  // Following Back to Top into the footer. Near the bottom of the page
+  // to-top.js drops #to-top out of its fixed spot into the top of the footer,
+  // and frontend.js then lines this box up on #to-top's. That keeps the pair
+  // together, scrolling with the page, instead of this circle floating on over
+  // the footer by itself. Back to Top is showing by then, so .is-stacked still
+  // supplies the lift; frontend.js allows for it when lining the boxes up.
+  &.is-anchored {
+    position: absolute;
+    right: auto;
+    bottom: auto;
+  }
+}
+
+.scn-drawer-toggle__icon {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 56px;
+  height: 56px;
+  margin-bottom: 0.5rem;
+  color: $boiler-gold;
+  background: $black;
+  border: 2px solid $boiler-gold;
+  border-radius: 100%;
+  cursor: pointer;
+  pointer-events: auto;
+
+  svg {
+    width: 22px;
+    height: 22px;
+  }
+}
+
+// Page-scroll lock while the drawer is open, set on <html> by frontend.js. Its
+// own class rather than the header overlay's .no-scroll: plugins style that
+// name too (WordPress Post Modal sets `html.no-scroll { position: fixed }`),
+// which pins the page and throws the reader back to the top on open. The
+// reserved gutter stops the page reflowing behind the scrim when hiding the
+// scrollbar would otherwise widen it.
+html.scn-drawer-scroll-lock {
+  overflow: hidden;
+  scrollbar-gutter: stable;
+}
+
+// The layout column the drawer leaves behind. On mobile the nav, toggle and
+// scrim are all fixed, so the column holds nothing in flow, but a site's
+// stacked-sidebar styles still draw on it. OOR's Additional CSS, for one,
+// gives .page-layout-sidebar a top border and padding below 1024px, which
+// left a stray rule under the content. Collapse the column instead, but only
+// while it holds nothing except the drawer's pieces: other blocks in the
+// sidebar keep their spacing. Keyed on .has-drawer, which only frontend.js
+// adds, so without JS the stacked nav keeps its column as before.
+@include mobile {
+  .page-layout-sidebar:has(> .scn-block.has-drawer):not(:has(> :not(.scn-block, .scn-drawer-toggle, .scn-drawer-overlay))) {
+    margin: 0;
+    padding: 0;
+    border: 0;
+  }
+}
+
+// The site's usual 55% black scrim. Fades with the panel's slide.
+.scn-drawer-overlay {
+  position: fixed;
+  top: 0;
+  right: 0;
+  bottom: 0;
+  left: 0;
+  z-index: 1002;
+  background-color: rgba(0, 0, 0, 0.55);
+  opacity: 0;
+  visibility: hidden;
+  transition: opacity 0.3s linear, visibility 0s linear 0.3s;
+
+  &.is-open {
+    opacity: 1;
+    visibility: visible;
+    transition: opacity 0.3s linear;
+  }
+
+  @include tablet {
+    display: none;
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    &,
+    &.is-open {
+      transition: none;
+    }
   }
 }

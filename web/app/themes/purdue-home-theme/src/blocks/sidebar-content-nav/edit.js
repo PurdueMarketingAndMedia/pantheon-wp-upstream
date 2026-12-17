@@ -13,7 +13,7 @@ import { normalizeUuid } from '../../utils/normalizeUuid';
 const MAX_MENUS = 5;
 
 export default function Edit( { attributes, setAttributes } ) {
-	const { menuIds, contactLabel, contactLinks, showContactBox, id } = attributes;
+	const { displayMode, menuIds, contactLabel, contactLinks, showContactBox, id } = attributes;
 	const [ menuOptions, setMenuOptions ] = useState( [] );
 
 	useEffect( () => {
@@ -77,6 +77,23 @@ export default function Edit( { attributes, setAttributes } ) {
 	return (
 		<>
 			<InspectorControls>
+				<PanelBody title="Display" initialOpen={ true }>
+					<SelectControl
+						label="Display"
+						value={ displayMode }
+						options={ [
+							{ label: 'Sidebar', value: 'sidebar' },
+							{ label: 'Inline (part of the page)', value: 'inline' },
+						] }
+						onChange={ ( val ) => setAttributes( { displayMode: val } ) }
+						help={
+							displayMode === 'inline'
+								? 'Shows the full nav within the page content, e.g. under the hero and intro on a landing page.'
+								: 'Sticks beside the content column. On mobile it is hidden behind a floating sidebar button and slides in from the right.'
+						}
+					/>
+				</PanelBody>
+
 				<PanelBody title="Navigation Menus" initialOpen={ true }>
 					{ menuIds.map( ( menuId, index ) => (
 						<div key={ index } style={ { display: 'flex', alignItems: 'flex-end', gap: '8px', marginBottom: '8px' } }>
